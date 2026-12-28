@@ -30,7 +30,7 @@ struct WeeklyStatsView: View {
     }
 
     private func dayLabel(_ date: Date) -> String {
-        Calendar.current.isDateInToday(date) ? "今天" : StatsFormat.weekday(date)
+        Calendar.current.isDateInToday(date) ? String(localized: "Today") : StatsFormat.weekday(date)
     }
 
     var body: some View {
@@ -44,15 +44,15 @@ struct WeeklyStatsView: View {
         }
         VStack(spacing: DesignTokens.Spacing.lg) {
             StatCard(
-                title: "近 7 天总计",
+                title: "Last 7 Days",
                 value: "\(items.reduce(0) { $0 + $1.count })",
                 icon: "calendar.badge.clock",
                 color: .workPrimary
             )
             .padding(.horizontal)
 
-            CountBarChartCard(title: "每日分布", items: items)
-            CountListCard(title: "详细记录", items: items)
+            CountBarChartCard(title: "By Day", items: items)
+            CountListCard(title: "Details", items: items)
         }
     }
 }

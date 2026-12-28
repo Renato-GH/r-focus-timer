@@ -61,7 +61,7 @@ struct TimerRingView: View {
 
                     // 状态指示
                     if session.isPaused {
-                        Text("已暂停")
+                        Text("Paused")
                             .font(AppFont.label)
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, DesignTokens.Spacing.sm)
@@ -72,7 +72,7 @@ struct TimerRingView: View {
                 .padding(Tokens.ringLineWidth * 2)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(session.phase.displayName)剩余时间")
+            .accessibilityLabel("\(session.phase.displayName) remaining")
             .accessibilityValue(accessibilityValue(at: context.date))
         }
     }
@@ -95,11 +95,11 @@ struct TimerRingView: View {
     /// 旁白读出的剩余时间，如「12 分 30 秒，已暂停」
     private func accessibilityValue(at date: Date) -> String {
         let seconds = Int(session.remaining(at: date).rounded(.up))
-        var value = "\(seconds / 60) 分 \(seconds % 60) 秒"
+        let value = String(localized: "\(seconds / 60) min \(seconds % 60) sec")
         if session.isPaused {
-            value += "，已暂停"
+            return String(localized: "\(value), paused")
         } else if session.isIdle {
-            value += "，未开始"
+            return String(localized: "\(value), not started")
         }
         return value
     }

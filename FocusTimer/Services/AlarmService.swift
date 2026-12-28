@@ -74,7 +74,7 @@ final class AlarmService {
         let alert = AlarmPresentation.Alert(
             title: LocalizedStringResource(stringLiteral: NotificationService.plainTitle(for: spec)),
             secondaryButton: AlarmButton(
-                text: "开始\(spec.endingPhase.next.shortName)",
+                text: "Start \(spec.endingPhase.next.shortName)",
                 textColor: .primary,
                 systemImageName: "play.fill"
             ),
@@ -84,7 +84,7 @@ final class AlarmService {
         let attributes = AlarmAttributes<FocusTimerAlarmMetadata>(
             presentation: AlarmPresentation(
                 alert: alert,
-                countdown: AlarmPresentation.Countdown(title: "\(spec.endingPhase.displayName)中")
+                countdown: AlarmPresentation.Countdown(title: "\(spec.endingPhase.displayName) in progress")
             ),
             metadata: FocusTimerAlarmMetadata(endingPhase: spec.endingPhase),
             tintColor: spec.endingPhase.themeColor

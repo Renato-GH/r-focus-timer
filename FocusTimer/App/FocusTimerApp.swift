@@ -74,7 +74,7 @@ struct FocusTimerApp: App {
         #if os(macOS)
         // Mac：设置放在单独的窗口（「R-FocusTimer › 设置…」⌘,），主窗口不再有设置标签页。
         // 不用 Settings 场景：它的窗口固定不能调整大小
-        Window("设置", id: Self.settingsWindowID) {
+        Window("Settings", id: Self.settingsWindowID) {
             SettingsView()
                 .frame(minWidth: DesignTokens.Window.minWidth, minHeight: DesignTokens.Window.minHeight)
                 .environment(timerStore)

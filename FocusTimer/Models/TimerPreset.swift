@@ -14,9 +14,23 @@ extension TimerPreset {
         FetchDescriptor(predicate: #Predicate { !$0.isHidden }, sortBy: [SortDescriptor(\.order)])
     }
 
+    /// 显示名称：内置预设跟随界面语言，自定义预设原样显示
+    ///
+    /// store 里的内置预设名固定用中文原名，不随语言变化，已有数据不需要迁移。
+    var displayName: String {
+        guard isBuiltIn else { return name }
+        return switch name {
+        case "经典": String(localized: "Classic")
+        case "短冲刺": String(localized: "Short Sprint")
+        case "深度工作": String(localized: "Deep Work")
+        case "微专注": String(localized: "Micro Focus")
+        default: name
+        }
+    }
+
     /// 拷贝成值类型配置，供计时状态使用
     var sessionConfig: SessionConfig {
-        SessionConfig(presetID: id, presetName: name, workSeconds: workSeconds, restSeconds: restSeconds)
+        SessionConfig(presetID: id, presetName: displayName, workSeconds: workSeconds, restSeconds: restSeconds)
     }
 
     /// 显示文本（如 "25+5" 或 "25:30+05:00"）
@@ -30,20 +44,20 @@ extension TimerPreset {
 
     /// 详细描述
     var detailedDescription: String {
-        "工作\(Self.durationText(workSeconds)) · 休息\(Self.durationText(restSeconds))"
+        String(localized: "Focus \(Self.durationText(workSeconds)) · Break \(Self.durationText(restSeconds))")
     }
 
     private static func durationText(_ seconds: Int) -> String {
         seconds % 60 == 0
-            ? "\(seconds / 60)分钟"
-            : String(format: "%d分%02d秒", seconds / 60, seconds % 60)
+            ? String(localized: "\(seconds / 60) min")
+            : String(localized: "\(seconds / 60) min \(seconds % 60, specifier: "%02lld") sec")
     }
 }
 
 // MARK: - 内置预设
 
 extension TimerPreset {
-    /// 内置预设列表
+    /// 内置预设列表（名称是写进 store 的固定标识，界面显示用 displayName）
     static func builtInPresets() -> [TimerPreset] {
         [
             TimerPreset(name: "经典", workSeconds: 25 * 60, restSeconds: 5 * 60, order: 0, isBuiltIn: true),

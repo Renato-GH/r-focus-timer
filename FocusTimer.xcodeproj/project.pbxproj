@@ -244,7 +244,7 @@
 				};
 			};
 			buildConfigurationList = 9F88A27F2F4A1B04009758D3 /* Build configuration list for PBXProject "FocusTimer" */;
-			developmentRegion = "zh-Hans";
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,

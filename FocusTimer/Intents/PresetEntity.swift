@@ -10,7 +10,7 @@ import Foundation
 import SwiftData
 
 struct PresetEntity: AppEntity {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "计时预设"
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Timer Preset"
     static let defaultQuery = PresetQuery()
 
     var id: UUID
@@ -24,7 +24,7 @@ struct PresetEntity: AppEntity {
 
     init(preset: TimerPreset) {
         id = preset.id
-        name = preset.name
+        name = preset.displayName
         summary = preset.detailedDescription
         config = preset.sessionConfig
     }

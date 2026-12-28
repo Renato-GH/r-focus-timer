@@ -16,39 +16,41 @@ extension TimerStore {
         case .start:
             switch session {
             case .running:
-                return "\(session.phase.displayName)已经在计时了"
+                return String(localized: "\(session.phase.displayName) is already running")
             case .paused:
                 send(.resume)
-                return "继续\(session.phase.displayName)"
+                return String(localized: "Resuming \(session.phase.displayName)")
             case .idle:
                 send(.start)
-                return "开始\(session.phase.displayName)，\(Self.minutesText(session.plannedSeconds))"
+                return String(localized: "Starting \(session.phase.displayName), \(Self.minutesText(session.plannedSeconds))")
             }
 
         case .resume:
             guard session.isPaused else {
-                return session.isRunning ? "\(session.phase.displayName)已经在计时了" : "没有暂停中的计时"
+                return session.isRunning ? String(localized: "\(session.phase.displayName) is already running") : String(localized: "There’s no paused timer")
             }
             send(.resume)
-            return "继续\(session.phase.displayName)"
+            return String(localized: "Resuming \(session.phase.displayName)")
 
         case .pause:
-            guard session.isRunning else { return "当前没有在计时" }
+            guard session.isRunning else { return String(localized: "The timer isn’t running") }
             send(.pause)
-            return "已暂停\(session.phase.displayName)"
+            return String(localized: "\(session.phase.displayName) paused")
 
         case .skip:
-            guard !session.isIdle else { return "当前没有在计时" }
+            guard !session.isIdle else { return String(localized: "The timer isn’t running") }
             send(.skip)
-            return "已跳过，下一阶段：\(session.phase.displayName)"
+            return String(localized: "Skipped. Next phase: \(session.phase.displayName)")
 
         case .reset:
             send(.reset)
-            return "已重置计时"
+            return String(localized: "Timer reset")
         }
     }
 
     private static func minutesText(_ seconds: Int) -> String {
-        seconds % 60 == 0 ? "\(seconds / 60) 分钟" : "\(seconds / 60) 分 \(seconds % 60) 秒"
+        seconds % 60 == 0
+            ? String(localized: "\(seconds / 60) minutes")
+            : String(localized: "\(seconds / 60) min \(seconds % 60) sec")
     }
 }

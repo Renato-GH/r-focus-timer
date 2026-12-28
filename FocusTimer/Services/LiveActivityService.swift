@@ -146,8 +146,8 @@ final class LiveActivityService: LiveActivityDriving {
     nonisolated private static func alertConfiguration(for display: TimerDisplay) -> AlertConfiguration {
         let minutes = max(1, display.plannedSeconds / 60)
         return AlertConfiguration(
-            title: "\(display.phase.displayName)开始",
-            body: "\(display.presetName) · \(minutes) 分钟",
+            title: "\(display.phase.displayName) started",
+            body: "\(display.presetName) · \(minutes) min",
             sound: .named(SoundService.silentFileName)
         )
     }

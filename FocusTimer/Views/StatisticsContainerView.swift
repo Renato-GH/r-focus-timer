@@ -18,20 +18,29 @@ struct StatisticsContainerView: View {
     @State private var selectedMonth = Date.now
     @State private var selectedYear = Calendar.current.component(.year, from: .now)
 
-    enum StatsTab: String, CaseIterable {
-        case today = "今日"
-        case recent = "近 7 天"
-        case monthly = "月度"
-        case yearly = "年度"
+    enum StatsTab: CaseIterable {
+        case today
+        case recent
+        case monthly
+        case yearly
+
+        var title: LocalizedStringResource {
+            switch self {
+            case .today: LocalizedStringResource("stats.today", defaultValue: "Today")
+            case .recent: "7 Days"
+            case .monthly: "Month"
+            case .yearly: "Year"
+            }
+        }
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 // 分段控制器
-                Picker("统计类型", selection: $selectedTab) {
+                Picker("Statistics Range", selection: $selectedTab) {
                     ForEach(StatsTab.allCases, id: \.self) { tab in
-                        Text(tab.rawValue).tag(tab)
+                        Text(tab.title).tag(tab)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -56,7 +65,7 @@ struct StatisticsContainerView: View {
                     .padding(.bottom, DesignTokens.Spacing.xxl)
                 }
             }
-            .navigationTitle("统计")
+            .navigationTitle("Statistics")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.large)
             #endif
@@ -92,14 +101,14 @@ struct TodayStatsView: View {
             // 主要统计卡片
             HStack(spacing: DesignTokens.Spacing.md) {
                 StatCard(
-                    title: "完成专注",
+                    title: "Sessions Completed",
                     value: "\(total.count)",
                     icon: "checkmark.circle.fill",
                     color: .workPrimary
                 )
 
                 StatCard(
-                    title: "专注时长",
+                    title: "Time Focused",
                     value: StatsFormat.duration(minutes: total.minutes),
                     icon: "clock.fill",
                     color: .workSecondary
@@ -111,7 +120,7 @@ struct TodayStatsView: View {
             VStack(alignment: .leading, spacing: DesignTokens.Spacing.sm) {
                 VStack(spacing: DesignTokens.Spacing.sm) {
                     StatRow(
-                        title: "被打断次数",
+                        title: "Interruptions",
                         value: "\(total.interruptions)",
                         icon: "exclamationmark.triangle.fill",
                         color: .interruption
@@ -120,8 +129,8 @@ struct TodayStatsView: View {
                     Divider()
 
                     StatRow(
-                        title: "连续完成",
-                        value: "\(total.longestStreak) 次",
+                        title: "Longest Streak",
+                        value: String(localized: "\(total.longestStreak) sessions"),
                         icon: "flame.fill",
                         color: .workPrimary
                     )
@@ -129,7 +138,7 @@ struct TodayStatsView: View {
                 .padding()
                 .cardBackground()
 
-                Text("暂停或放弃专注都算一次打断；连续完成指一次接一次、中途没有暂停过的专注。")
+                Text("Pausing or abandoning a focus session counts as an interruption. A streak is a run of sessions completed back to back without pausing.")
                     .font(AppFont.detail)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, DesignTokens.Spacing.xxs)
@@ -157,10 +166,10 @@ struct TodayStatsView: View {
 
     private static func encouragement(for count: Int) -> String {
         switch count {
-        case 1...2: "不错的开始！继续保持~"
-        case 3...5: "今天效率很高！"
-        case 6...8: "太棒了！你是专注大师！"
-        default: "简直不可思议！超人般的专注！"
+        case 1...2: String(localized: "Good start! Keep it up.")
+        case 3...5: String(localized: "What a productive day!")
+        case 6...8: String(localized: "Amazing! You’re a focus master!")
+        default: String(localized: "Unbelievable! Superhuman focus!")
         }
     }
 }

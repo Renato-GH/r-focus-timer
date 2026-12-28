@@ -45,7 +45,7 @@ final class SettingsViewModel {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "—"
         let build = info?["CFBundleVersion"] as? String ?? "—"
-        return "\(version)（\(build)）"
+        return String(localized: "\(version) (\(build))")
     }
 
     // MARK: - 通知权限

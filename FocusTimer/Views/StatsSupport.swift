@@ -48,8 +48,36 @@ extension [FocusRecord] {
 // MARK: - 格式化
 
 enum StatsFormat {
-    /// 界面只有中文，日期文字固定用简体中文
-    static let locale = Locale(identifier: "zh_CN")
+    /// 日期文字跟随界面语言（系统语言没有对应翻译时，界面和日期都用英文），日月顺序跟随地区
+    static let locale: Locale = {
+        var components = Locale.Components(locale: .current)
+        components.languageComponents = Locale.Language.Components(
+            identifier: Bundle.main.preferredLocalizations.first ?? "en"
+        )
+        return Locale(components: components)
+    }()
+
+    private static var calendar: Calendar {
+        var calendar = Calendar.current
+        calendar.locale = locale
+        return calendar
+    }
+
+    /// 「日」…「六」，下标 = weekday - 1（周日为 0）
+    static var weekdayHeaders: [String] {
+        calendar.veryShortStandaloneWeekdaySymbols
+    }
+
+    /// 「1月」
+    static func month(_ month: Int) -> String {
+        calendar.shortStandaloneMonthSymbols[month - 1]
+    }
+
+    /// 「2026年」
+    static func year(_ year: Int) -> String {
+        guard let date = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) else { return "\(year)" }
+        return date.formatted(.dateTime.year().locale(locale))
+    }
 
     /// 「周一」
     static func weekday(_ date: Date) -> String {
@@ -58,12 +86,12 @@ enum StatsFormat {
 
     /// 「9月28日」
     static func monthDay(_ date: Date) -> String {
-        date.formatted(.dateTime.month(.defaultDigits).day().locale(locale))
+        date.formatted(.dateTime.month(.abbreviated).day().locale(locale))
     }
 
     /// 「2026年9月」
     static func yearMonth(_ date: Date) -> String {
-        date.formatted(.dateTime.year().month(.defaultDigits).locale(locale))
+        date.formatted(.dateTime.year().month(.wide).locale(locale))
     }
 
     /// 「1小时30分钟」
@@ -71,9 +99,9 @@ enum StatsFormat {
         let hours = minutes / 60
         let rest = minutes % 60
         switch (hours, rest) {
-        case (0, _): return "\(rest)分钟"
-        case (_, 0): return "\(hours)小时"
-        default: return "\(hours)小时\(rest)分钟"
+        case (0, _): return String(localized: "\(rest) min")
+        case (_, 0): return String(localized: "\(hours) hr")
+        default: return String(localized: "\(hours) hr \(rest) min")
         }
     }
 }
@@ -81,7 +109,7 @@ enum StatsFormat {
 // MARK: - 统计卡片
 
 struct StatCard: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     let icon: String
     let color: Color
@@ -115,7 +143,7 @@ struct StatCard: View {
 // MARK: - 统计行
 
 struct StatRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     let icon: String
     let color: Color
@@ -180,7 +208,7 @@ struct CountBarRow: View {
         .padding(.vertical, DesignTokens.Spacing.xs)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([title, subtitle].compactMap { $0 }.joined(separator: " "))
-        .accessibilityValue("\(count) 次专注")
+        .accessibilityValue("\(count) focus sessions")
     }
 }
 
@@ -197,7 +225,7 @@ struct CountItem {
 
 /// 带标题的计数柱状图卡片
 struct CountBarChartCard: View {
-    let title: String
+    let title: LocalizedStringKey
     let items: [CountItem]
 
     var body: some View {
@@ -208,8 +236,8 @@ struct CountBarChartCard: View {
 
             Chart(items, id: \.axisLabel) { item in
                 BarMark(
-                    x: .value("时间", item.axisLabel),
-                    y: .value("数量", item.count)
+                    x: .value("Time", item.axisLabel),
+                    y: .value("Count", item.count)
                 )
                 .foregroundStyle(
                     LinearGradient(colors: Phase.work.gradientColors.reversed(), startPoint: .bottom, endPoint: .top)
@@ -241,7 +269,7 @@ struct CountBarChartCard: View {
 
 /// 带标题的计数列表卡片（进度条按组内最大值归一）
 struct CountListCard: View {
-    let title: String
+    let title: LocalizedStringKey
     let items: [CountItem]
 
     var body: some View {
@@ -271,8 +299,8 @@ struct CountListCard: View {
 /// 「‹ 2026年9月 ›」式的导航行
 struct PeriodNavigator: View {
     let title: String
-    let previousLabel: String
-    let nextLabel: String
+    let previousLabel: LocalizedStringKey
+    let nextLabel: LocalizedStringKey
     let onPrevious: () -> Void
     let onNext: () -> Void
 

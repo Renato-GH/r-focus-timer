@@ -16,7 +16,7 @@ struct ControlButtonsView: View {
     var body: some View {
         HStack(spacing: DesignTokens.Spacing.xxl) {
             // 重置按钮
-            ControlButton(icon: "arrow.counterclockwise", label: "重置") {
+            ControlButton(icon: "arrow.counterclockwise", label: "Reset") {
                 store.send(.reset)
             }
 
@@ -29,7 +29,7 @@ struct ControlButtonsView: View {
             )
 
             // 跳过按钮
-            ControlButton(icon: "forward.fill", label: "跳过当前阶段") {
+            ControlButton(icon: "forward.fill", label: "Skip Current Phase") {
                 store.send(.skip)
             }
             .disabled(session.isIdle)
@@ -43,7 +43,7 @@ struct ControlButtonsView: View {
 
 struct ControlButton: View {
     let icon: String
-    let label: String
+    let label: LocalizedStringKey
     let action: () -> Void
 
     @ScaledMetric(relativeTo: .title2) private var diameter = DesignTokens.Control.secondaryDiameter

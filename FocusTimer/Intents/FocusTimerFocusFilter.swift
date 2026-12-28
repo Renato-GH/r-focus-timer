@@ -10,16 +10,16 @@ import AppIntents
 import Foundation
 
 struct FocusTimerFocusFilter: SetFocusFilterIntent {
-    static let title: LocalizedStringResource = "计时预设"
-    static let description = IntentDescription("进入这个专注模式时，把 R-FocusTimer 切换到指定的计时预设。计时中不会被打断。")
+    static let title: LocalizedStringResource = "Timer Preset"
+    static let description = IntentDescription("When this Focus turns on, R-FocusTimer switches to the timer preset you choose. A running timer isn’t interrupted.")
 
-    @Parameter(title: "预设") var preset: PresetEntity?
+    @Parameter(title: "Preset") var preset: PresetEntity?
 
     var displayRepresentation: DisplayRepresentation {
         if let preset {
-            DisplayRepresentation(title: "切换到「\(preset.name)」", subtitle: "\(preset.summary)")
+            DisplayRepresentation(title: "Switch to “\(preset.name)”", subtitle: "\(preset.summary)")
         } else {
-            DisplayRepresentation(title: "不切换预设")
+            DisplayRepresentation(title: "Don’t Switch Preset")
         }
     }
 

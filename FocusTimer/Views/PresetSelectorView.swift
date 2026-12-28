@@ -27,7 +27,7 @@ struct PresetSelectorView: View {
     }
 
     private var header: some View {
-        Text("计时预设")
+        Text("Timer Presets")
             .font(AppFont.sectionTitle)
             .foregroundStyle(.primary)
     }
@@ -107,12 +107,12 @@ struct AutoLoopToggle: View {
     private var isAlarmMode: Bool { !settings.engineSettings.autoLoopAvailable }
 
     var body: some View {
-        Toggle("自动循环", isOn: $settings.autoLoop)
+        Toggle("Auto-Loop", isOn: $settings.autoLoop)
             .font(AppFont.detail)
             .toggleStyle(CheckboxToggleStyle())
         .disabled(isAlarmMode)
-        .help(isAlarmMode ? "闹钟提醒方式下，由闹钟上的按钮进入下一阶段" : "阶段结束后自动开始下一阶段")
-        .accessibilityHint(isAlarmMode ? "闹钟提醒方式下不可用" : "阶段结束后自动开始下一阶段")
+        .help(isAlarmMode ? "With alarm alerts, the button on the alarm starts the next phase" : "Starts the next phase automatically when one ends")
+        .accessibilityHint(isAlarmMode ? "Unavailable with alarm alerts" : "Starts the next phase automatically when one ends")
     }
 }
 
@@ -137,7 +137,7 @@ struct CheckboxToggleStyle: ToggleStyle {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityValue(configuration.isOn ? "已开启" : "已关闭")
+        .accessibilityValue(configuration.isOn ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
     }
 }
@@ -160,7 +160,7 @@ struct PresetButton: View {
         Button(action: action) {
             VStack(spacing: DesignTokens.Spacing.xxs) {
                 // 预设名称
-                Text(preset.name)
+                Text(preset.displayName)
                     .font(AppFont.label)
                     .fontWeight(isSelected ? .semibold : .medium)
                     .foregroundStyle(isSelected ? AnyShapeStyle(.onAccent) : AnyShapeStyle(.primary))
@@ -196,7 +196,7 @@ struct PresetButton: View {
         .buttonStyle(PressableButtonStyle())
         .scaleEffect(isSelected ? DesignTokens.Preset.selectedScale : 1)
         .animation(.spring(response: DesignTokens.Motion.spring), value: isSelected)
-        .accessibilityLabel("\(preset.name)，\(preset.detailedDescription)")
+        .accessibilityLabel("\(preset.displayName), \(preset.detailedDescription)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

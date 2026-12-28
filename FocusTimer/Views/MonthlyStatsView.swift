@@ -16,8 +16,8 @@ struct MonthlyStatsView: View {
         VStack(spacing: DesignTokens.Spacing.lg) {
             PeriodNavigator(
                 title: StatsFormat.yearMonth(month),
-                previousLabel: "上个月",
-                nextLabel: "下个月",
+                previousLabel: "Previous Month",
+                nextLabel: "Next Month",
                 onPrevious: { changeMonth(by: -1) },
                 onNext: { changeMonth(by: 1) }
             )
@@ -51,7 +51,7 @@ private struct MonthlyStatsContent: View {
     /// 星期表头：按用户日历的每周首日旋转，
     /// 与网格偏移（calendar.firstWeekday）保持一致，避免整月错位一列
     private var weekdayHeaders: [String] {
-        let base = ["日", "一", "二", "三", "四", "五", "六"] // 下标 = weekday - 1（周日为 0）
+        let base = StatsFormat.weekdayHeaders
         let offset = Calendar.current.firstWeekday - 1
         return Array(base[offset...] + base[..<offset])
     }
@@ -68,7 +68,8 @@ private struct MonthlyStatsContent: View {
             VStack(spacing: DesignTokens.Spacing.sm) {
                 // 星期标题行
                 HStack {
-                    ForEach(weekdayHeaders, id: \.self) { day in
+                    // 英文表头有重复字母（S、T），用位置作标识
+                    ForEach(Array(weekdayHeaders.enumerated()), id: \.offset) { _, day in
                         Text(day)
                             .font(AppFont.detail)
                             .fontWeight(.medium)
@@ -94,7 +95,7 @@ private struct MonthlyStatsContent: View {
 
             // 图例（0 计数的单元格不着色，所以从最浅一档开始）
             HStack(spacing: DesignTokens.Spacing.md) {
-                Text("少")
+                Text("Less")
                     .font(AppFont.detail)
                     .foregroundStyle(.secondary)
 
@@ -106,7 +107,7 @@ private struct MonthlyStatsContent: View {
                     }
                 }
 
-                Text("多")
+                Text("More")
                     .font(AppFont.detail)
                     .foregroundStyle(.secondary)
             }
@@ -115,14 +116,14 @@ private struct MonthlyStatsContent: View {
             // 本月统计
             HStack(spacing: DesignTokens.Spacing.md) {
                 StatCard(
-                    title: "本月总计",
+                    title: "Month Total",
                     value: "\(currentMonthDays.reduce(0) { $0 + $1.count })",
                     icon: "calendar",
                     color: .workPrimary
                 )
 
                 StatCard(
-                    title: "活跃天数",
+                    title: "Active Days",
                     value: "\(currentMonthDays.filter { $0.count > 0 }.count)",
                     icon: "flame",
                     color: .workSecondary
@@ -170,7 +171,7 @@ struct CalendarDayCell: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(StatsFormat.monthDay(day.date))
-            .accessibilityValue("\(day.count) 次专注")
+            .accessibilityValue("\(day.count) focus sessions")
     }
 }
 

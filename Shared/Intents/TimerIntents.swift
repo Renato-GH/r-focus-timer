@@ -37,8 +37,8 @@ private func runTimerAction(_ action: TimerIntentAction) -> String {
 }
 
 struct StartTimerIntent: TimerControlIntent {
-    static let title: LocalizedStringResource = "开始专注"
-    static let description = IntentDescription("开始当前阶段的计时；暂停中则继续。")
+    static let title: LocalizedStringResource = "Start Focusing"
+    static let description = IntentDescription("Starts the timer for the current phase, or resumes it if paused.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -47,8 +47,8 @@ struct StartTimerIntent: TimerControlIntent {
 }
 
 struct PauseTimerIntent: TimerControlIntent {
-    static let title: LocalizedStringResource = "暂停计时"
-    static let description = IntentDescription("暂停正在进行的计时。")
+    static let title: LocalizedStringResource = "Pause Timer"
+    static let description = IntentDescription("Pauses the running timer.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -57,8 +57,8 @@ struct PauseTimerIntent: TimerControlIntent {
 }
 
 struct ResumeTimerIntent: TimerControlIntent {
-    static let title: LocalizedStringResource = "继续计时"
-    static let description = IntentDescription("继续已暂停的计时。")
+    static let title: LocalizedStringResource = "Resume Timer"
+    static let description = IntentDescription("Resumes the paused timer.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -67,8 +67,8 @@ struct ResumeTimerIntent: TimerControlIntent {
 }
 
 struct SkipPhaseIntent: TimerControlIntent {
-    static let title: LocalizedStringResource = "跳过当前阶段"
-    static let description = IntentDescription("结束当前阶段并切换到下一阶段；跳过的专注不计入完成次数。")
+    static let title: LocalizedStringResource = "Skip Current Phase"
+    static let description = IntentDescription("Ends the current phase and moves to the next one. Skipped focus sessions don’t count as completed.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -77,8 +77,8 @@ struct SkipPhaseIntent: TimerControlIntent {
 }
 
 struct ResetTimerIntent: TimerControlIntent {
-    static let title: LocalizedStringResource = "重置计时"
-    static let description = IntentDescription("停止计时并回到专注阶段的起点，不记录本次专注。")
+    static let title: LocalizedStringResource = "Reset Timer"
+    static let description = IntentDescription("Stops the timer and returns to the start of the focus phase without recording the session.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -88,11 +88,11 @@ struct ResetTimerIntent: TimerControlIntent {
 
 /// 控制中心的开始 / 暂停开关
 struct ToggleTimerIntent: SetValueIntent, TimerControlIntent {
-    static let title: LocalizedStringResource = "开始或暂停计时"
+    static let title: LocalizedStringResource = "Start or Pause Timer"
     /// 只供控制中心开关使用，快捷指令里用上面几个
     static let isDiscoverable = false
 
-    @Parameter(title: "计时中") var value: Bool
+    @Parameter(title: "Running") var value: Bool
 
     @MainActor
     func perform() async throws -> some IntentResult {

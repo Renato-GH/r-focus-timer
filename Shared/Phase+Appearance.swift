@@ -11,16 +11,16 @@ nonisolated extension Phase {
     /// 显示名称
     var displayName: String {
         switch self {
-        case .work: "专注工作"
-        case .rest: "休息时间"
+        case .work: String(localized: "Focus Time")
+        case .rest: String(localized: "Break Time")
         }
     }
 
     /// 简短名称（灵动岛、锁屏小组件等空间有限的地方）
     var shortName: String {
         switch self {
-        case .work: "专注"
-        case .rest: "休息"
+        case .work: String(localized: "Focus")
+        case .rest: String(localized: "Break")
         }
     }
 

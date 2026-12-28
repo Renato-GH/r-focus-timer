@@ -37,7 +37,7 @@ struct SettingsView: View {
             // 分组卡片样式（Mac 上与「系统设置」一致，开关在右侧）
             .formStyle(.grouped)
             .font(AppFont.body)
-            .navigationTitle("设置")
+            .navigationTitle("Settings")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.large)
             #endif
@@ -45,21 +45,21 @@ struct SettingsView: View {
             .task {
                 await NotificationService.shared.refresh()
             }
-            .alert("重置确认", isPresented: $viewModel.showResetConfirmAlert) {
-                Button("取消", role: .cancel) {}
-                Button("重置", role: .destructive) {
+            .alert("Reset Settings?", isPresented: $viewModel.showResetConfirmAlert) {
+                Button("Cancel", role: .cancel) {}
+                Button("Reset", role: .destructive) {
                     settings.resetToDefaults()
                 }
             } message: {
-                Text("确定要重置所有设置吗？此操作不可撤销。")
+                Text("Are you sure you want to reset all settings? This can’t be undone.")
             }
-            .alert("清除所有专注记录？", isPresented: $viewModel.showClearRecordsAlert) {
-                Button("取消", role: .cancel) {}
-                Button("清除", role: .destructive) {
+            .alert("Clear All Focus Records?", isPresented: $viewModel.showClearRecordsAlert) {
+                Button("Cancel", role: .cancel) {}
+                Button("Clear", role: .destructive) {
                     RecordService(context: modelContext).deleteAll()
                 }
             } message: {
-                Text("本设备上的全部统计数据都会被删除，且不可恢复。计时预设和设置不受影响。")
+                Text("All statistics on this device will be deleted and can’t be recovered. Timer presets and settings aren’t affected.")
             }
         }
     }
@@ -68,24 +68,24 @@ struct SettingsView: View {
     
     /// 通知设置
     private var notificationSection: some View {
-        SettingsSection("通知") {
+        SettingsSection("Notifications") {
             // 通知权限状态
             HStack {
-                Label("通知权限", systemImage: "bell.badge")
+                Label("Notification Permission", systemImage: "bell.badge")
                 Spacer()
                 if viewModel.hasNotificationPermission {
-                    Text("已开启")
+                    Text("Allowed")
                         .foregroundStyle(.secondary)
                 } else if viewModel.notificationStatus == .denied {
                     // 已拒绝时再请求也不会弹窗，引导去系统设置
-                    Button("去系统设置开启") {
+                    Button("Turn On in Settings") {
                         viewModel.openSystemNotificationSettings()
                     }
                     .font(AppFont.detail)
                     .buttonStyle(.bordered)
                     .settingsButtonSize()
                 } else {
-                    Button("去开启") {
+                    Button("Turn On") {
                         Task {
                             await viewModel.requestNotificationPermission()
                         }
@@ -98,12 +98,12 @@ struct SettingsView: View {
             
             // 启用通知
             Toggle(isOn: $settings.alertEnabled) {
-                Label("启用通知", systemImage: "app.badge")
+                Label("Enable Notifications", systemImage: "app.badge")
             }
             #if os(iOS)
             // 预约的下一阶段实时活动启动时必带提醒（会点亮屏幕），关闭通知时不预约
             if !settings.alertEnabled {
-                Text("关闭后，自动循环时锁屏卡片不会自动切换到下一阶段，打开 App 后更新。")
+                Text("When this is off, the Lock Screen card doesn’t move to the next phase during auto-loop. It updates when you open the app.")
                     .font(AppFont.detail)
                     .foregroundStyle(.secondary)
             }
@@ -116,18 +116,18 @@ struct SettingsView: View {
                     Text(style.displayName).tag(style)
                 }
             } label: {
-                Label("到点提醒", systemImage: "alarm")
+                Label("Alert Style", systemImage: "alarm")
             }
             #endif
 
             // 声音设置
             Toggle(isOn: $settings.soundEnabled) {
-                Label("提示音", systemImage: "speaker.wave.2")
+                Label("Sound", systemImage: "speaker.wave.2")
             }
 
             // 提示音选择（选中即试听）
             if settings.soundEnabled {
-                Picker("音效类型", selection: $settings.soundType) {
+                Picker("Completion Sound", selection: $settings.soundType) {
                     ForEach(SoundType.allCases, id: \.self) { type in
                         Text(type.displayName).tag(type)
                     }
@@ -137,7 +137,7 @@ struct SettingsView: View {
                 }
 
                 // 测试音效
-                Button("测试音效") {
+                Button("Test Sound") {
                     SoundService.shared.playCompletionSound()
                 }
                 .settingsButtonSize()
@@ -146,7 +146,7 @@ struct SettingsView: View {
             #if os(iOS)
             // 振动设置（Mac 没有触觉反馈，不显示）
             Toggle(isOn: $settings.vibrationEnabled) {
-                Label("振动反馈", systemImage: "iphone.radiowaves.left.and.right")
+                Label("Vibration", systemImage: "iphone.radiowaves.left.and.right")
             }
             #endif
         }
@@ -154,39 +154,39 @@ struct SettingsView: View {
     
     /// 计时设置
     private var timerSection: some View {
-        SettingsSection("计时") {
+        SettingsSection(LocalizedStringResource("timer.section", defaultValue: "Timer")) {
             // 自动循环
             Toggle(isOn: $settings.autoLoop) {
-                Label("自动循环", systemImage: "arrow.2.circlepath")
+                Label("Auto-Loop", systemImage: "arrow.2.circlepath")
             }
             .disabled(!settings.engineSettings.autoLoopAvailable)
 
             // 闹钟提醒下由闹钟上的按钮进入下一阶段，自动循环不生效（与计时页的勾选框一致）
             if !settings.engineSettings.autoLoopAvailable {
-                Text("闹钟提醒方式下，由闹钟上的按钮进入下一阶段，自动循环不可用。")
+                Text("With alarm alerts, the button on the alarm starts the next phase, so auto-loop isn’t available.")
                     .font(AppFont.detail)
                     .foregroundStyle(.secondary)
             }
 
             // 显示秒数
             Toggle(isOn: $settings.showSeconds) {
-                Label("显示秒数", systemImage: "number")
+                Label("Show Seconds", systemImage: "number")
             }
             
             // 预设管理导航
             NavigationLink {
                 PresetManagementView()
             } label: {
-                Label("管理预设", systemImage: "slider.horizontal.3")
+                Label("Manage Presets", systemImage: "slider.horizontal.3")
             }
         }
     }
     
     /// 外观设置
     private var appearanceSection: some View {
-        SettingsSection("外观") {
+        SettingsSection("Appearance") {
             // 主题选择
-            Picker("主题", selection: $settings.theme) {
+            Picker("Theme", selection: $settings.theme) {
                 ForEach(AppTheme.allCases, id: \.self) { t in
                     Text(t.displayName).tag(t)
                 }
@@ -197,15 +197,15 @@ struct SettingsView: View {
     
     /// 数据分区
     private var dataSection: some View {
-        SettingsSection("数据") {
+        SettingsSection("Data") {
             Button(role: .destructive) {
                 viewModel.showClearRecordsAlert = true
             } label: {
-                Label("清除所有专注记录", systemImage: "trash")
+                Label("Clear All Focus Records", systemImage: "trash")
             }
             .settingsButtonSize()
 
-            Text("只清除本设备的统计数据，计时预设和设置会保留。")
+            Text("Only clears statistics on this device. Timer presets and settings are kept.")
                 .font(AppFont.detail)
                 .foregroundStyle(.secondary)
         }
@@ -213,9 +213,9 @@ struct SettingsView: View {
 
     /// 关于分区
     private var aboutSection: some View {
-        SettingsSection("关于") {
+        SettingsSection("About") {
             HStack {
-                Label("版本", systemImage: "info.circle")
+                Label("Version", systemImage: "info.circle")
                 Spacer()
                 Text(viewModel.appVersion)
                     .foregroundStyle(.secondary)
@@ -224,7 +224,7 @@ struct SettingsView: View {
             Button(role: .destructive) {
                 viewModel.showResetConfirmAlert = true
             } label: {
-                Label("重置所有设置", systemImage: "arrow.counterclockwise")
+                Label("Reset All Settings", systemImage: "arrow.counterclockwise")
             }
             .settingsButtonSize()
         }
@@ -259,14 +259,14 @@ struct PresetManagementView: View {
         // 与设置页同样的分组表单样式
         Form {
             // 默认预设（只读）
-            SettingsSection("默认预设") {
+            SettingsSection("Built-In Presets") {
                 ForEach(builtInPresets) { preset in
                     PresetRow(preset: preset)
                 }
             }
 
             // 自定义预设
-            SettingsSection("自定义预设") {
+            SettingsSection("Custom Presets") {
                 ForEach(customPresets) { preset in
                     PresetRow(preset: preset)
                         .contentShape(Rectangle())
@@ -277,17 +277,17 @@ struct PresetManagementView: View {
                             Button(role: .destructive) {
                                 service.delete(preset)
                             } label: {
-                                Label("删除", systemImage: "trash")
+                                Label("Delete", systemImage: "trash")
                             }
                             // 全局 tint 跟随阶段颜色，休息阶段会把删除按钮染成绿色
                             .tint(.red)
                         }
                         // Mac 上右键更直观（iOS 长按同样可用）
                         .contextMenu {
-                            Button("编辑", systemImage: "pencil") {
+                            Button("Edit", systemImage: "pencil") {
                                 editingPreset = preset
                             }
-                            Button("删除", systemImage: "trash", role: .destructive) {
+                            Button("Delete", systemImage: "trash", role: .destructive) {
                                 service.delete(preset)
                             }
                         }
@@ -298,11 +298,11 @@ struct PresetManagementView: View {
             }
 
             // 添加新预设
-            SettingsSection("添加新预设") {
-                TextField("预设名称", text: $newPresetName)
+            SettingsSection("New Preset") {
+                TextField("Preset Name", text: $newPresetName)
                 PresetDurationFields(workSeconds: $newWorkSeconds, restSeconds: $newRestSeconds)
 
-                Button("添加预设") {
+                Button("Add Preset") {
                     addPreset()
                 }
                 .disabled(PresetService.normalizedName(newPresetName) == nil)
@@ -310,7 +310,7 @@ struct PresetManagementView: View {
         }
         .formStyle(.grouped)
         .font(AppFont.body)
-        .navigationTitle("管理预设")
+        .navigationTitle("Manage Presets")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -340,12 +340,12 @@ struct PresetDurationFields: View {
     @Binding var restSeconds: Int
 
     var body: some View {
-        steppers("工作", total: $workSeconds, maxMinutes: 120)
-        steppers("休息", total: $restSeconds, maxMinutes: 60)
+        steppers(for: .work, total: $workSeconds, maxMinutes: 120)
+        steppers(for: .rest, total: $restSeconds, maxMinutes: 60)
     }
 
     @ViewBuilder
-    private func steppers(_ title: String, total: Binding<Int>, maxMinutes: Int) -> some View {
+    private func steppers(for phase: Phase, total: Binding<Int>, maxMinutes: Int) -> some View {
         let minutes = Binding(
             get: { total.wrappedValue / 60 },
             set: { total.wrappedValue = $0 * 60 + total.wrappedValue % 60 }
@@ -354,10 +354,14 @@ struct PresetDurationFields: View {
             get: { total.wrappedValue % 60 },
             set: { total.wrappedValue = total.wrappedValue / 60 * 60 + $0 }
         )
-        Stepper("\(title): \(minutes.wrappedValue)分 \(seconds.wrappedValue)秒", value: minutes, in: 1...maxMinutes)
+        let labels: (duration: LocalizedStringKey, seconds: LocalizedStringKey) = switch phase {
+        case .work: ("Focus: \(minutes.wrappedValue) min \(seconds.wrappedValue) sec", "Focus seconds")
+        case .rest: ("Break: \(minutes.wrappedValue) min \(seconds.wrappedValue) sec", "Break seconds")
+        }
+        Stepper(labels.duration, value: minutes, in: 1...maxMinutes)
         // 到分钟上限时不再加秒（上限是整分钟）
         if seconds.wrappedValue > 0 || minutes.wrappedValue < maxMinutes {
-            Stepper("\(title)秒数", value: seconds, in: 0...59)
+            Stepper(labels.seconds, value: seconds, in: 0...59)
         }
     }
 }
@@ -376,19 +380,19 @@ struct PresetEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("预设名称", text: $name)
+                TextField("Preset Name", text: $name)
                 PresetDurationFields(workSeconds: $workSeconds, restSeconds: $restSeconds)
             }
-            .navigationTitle("编辑预设")
+            .navigationTitle("Edit Preset")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") {
+                    Button("Save") {
                         PresetService(context: modelContext).update(
                             preset,
                             name: name,
@@ -418,7 +422,7 @@ struct PresetRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: DesignTokens.Spacing.xxs) {
-                Text(preset.name)
+                Text(preset.displayName)
                     .font(AppFont.body)
                 
                 Text(preset.detailedDescription)
@@ -451,10 +455,10 @@ struct PresetRow: View {
 
 /// 设置页的分组：标题用统一的字号（系统默认的分组标题在 Mac 上只有 11pt）
 struct SettingsSection<Content: View>: View {
-    let title: String
+    let title: LocalizedStringResource
     @ViewBuilder let content: Content
 
-    init(_ title: String, @ViewBuilder content: () -> Content) {
+    init(_ title: LocalizedStringResource, @ViewBuilder content: () -> Content) {
         self.title = title
         self.content = content()
     }

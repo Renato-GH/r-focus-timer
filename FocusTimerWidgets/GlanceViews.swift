@@ -93,13 +93,13 @@ struct PrimaryControlButton: View {
             switch display.status {
             case .running:
                 Button(intent: PauseTimerIntent()) { icon("pause.fill") }
-                    .accessibilityLabel("暂停")
+                    .accessibilityLabel("Pause")
             case .paused:
                 Button(intent: ResumeTimerIntent()) { icon("play.fill") }
-                    .accessibilityLabel("继续")
+                    .accessibilityLabel("Resume")
             case .idle:
                 Button(intent: StartTimerIntent()) { icon("play.fill") }
-                    .accessibilityLabel("开始")
+                    .accessibilityLabel("Start")
             }
         }
         .buttonStyle(.plain)
@@ -120,7 +120,7 @@ struct SkipControlButton: View {
         }
         .buttonStyle(.plain)
         .disabled(display.isIdle)
-        .accessibilityLabel("跳过当前阶段")
+        .accessibilityLabel("Skip Current Phase")
     }
 }
 
@@ -133,7 +133,7 @@ struct ResetControlButton: View {
             GlanceButtonIcon(systemName: "arrow.counterclockwise", tint: display.phase.themeColor, prominent: false)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("重置")
+        .accessibilityLabel("Reset")
     }
 }
 

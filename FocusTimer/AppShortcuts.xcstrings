@@ -1,0 +1,125 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Pause ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pause ${applicationName}",
+              "Pause the timer in ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "暂停${applicationName}",
+              "用${applicationName}暂停计时"
+            ]
+          }
+        }
+      }
+    },
+    "Reset ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Reset ${applicationName}",
+              "Reset the timer in ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "重置${applicationName}",
+              "用${applicationName}重置计时"
+            ]
+          }
+        }
+      }
+    },
+    "Resume ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Resume ${applicationName}",
+              "Resume the timer in ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "继续${applicationName}",
+              "用${applicationName}继续计时"
+            ]
+          }
+        }
+      }
+    },
+    "Skip the current phase in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Skip the current phase in ${applicationName}",
+              "Skip this phase in ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}跳过当前阶段",
+              "用${applicationName}跳过这一阶段"
+            ]
+          }
+        }
+      }
+    },
+    "Start focusing with ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Start focusing with ${applicationName}",
+              "Start ${applicationName}",
+              "Start a timer with ${applicationName}",
+              "Start a focus session with ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}开始专注",
+              "${applicationName}开始专注",
+              "用${applicationName}开始计时",
+              "${applicationName}开始一轮专注"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -88,10 +88,12 @@ nonisolated struct TimerDisplay: Codable, Hashable, Sendable {
 nonisolated extension TimerDisplay {
     /// 「专注中 · 经典」「已暂停 · 经典」「准备专注 · 经典」
     var statusLine: String {
-        let state = switch status {
-        case .running: "\(phase.shortName)中"
-        case .paused: "已暂停"
-        case .idle: "准备\(phase.shortName)"
+        let state = switch (status, phase) {
+        case (.running, .work): String(localized: "Focusing")
+        case (.running, .rest): String(localized: "On break")
+        case (.paused, _): String(localized: "Paused")
+        case (.idle, .work): String(localized: "Ready to focus")
+        case (.idle, .rest): String(localized: "Ready for a break")
         }
         return "\(state) · \(presetName)"
     }
@@ -103,7 +105,7 @@ nonisolated extension TimerDisplay {
 
     /// 阶段结束后仍在显示的实时活动
     var endedLine: String {
-        "\(phase.shortName)已结束"
+        String(localized: "\(phase.shortName) ended")
     }
 
     /// 没有任何快照时的占位（刚安装、还没打开过 App）

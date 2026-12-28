@@ -11,9 +11,9 @@ extension TimerStore {
     /// 主按钮的文字
     var primaryActionTitle: String {
         switch session {
-        case .running: "暂停"
-        case .paused: "继续"
-        case .idle: "开始"
+        case .running: String(localized: "Pause")
+        case .paused: String(localized: "Resume")
+        case .idle: String(localized: "Start")
         }
     }
 

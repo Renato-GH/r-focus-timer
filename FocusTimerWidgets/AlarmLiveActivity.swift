@@ -94,7 +94,7 @@ private struct AlarmCountdownText: View {
             Text(TimerDisplay.remainingText(paused.totalCountdownDuration - paused.previouslyElapsedDuration))
                 .monospacedDigit()
         default:
-            Text("到点")
+            Text("Time’s up")
         }
     }
 }

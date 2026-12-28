@@ -38,7 +38,7 @@ R-FocusTimer is a focus timer for iPhone and Mac: 25 minutes of focus, 5 minutes
 
 - iOS 27.0 or later, or macOS 27.0 or later (iPhone and Mac only; there is no iPad or Apple Watch app)
 - Xcode 27 or later to build
-- The interface and the Siri phrases are in Simplified Chinese only
+- The interface and the Siri phrases are in English and Simplified Chinese, and follow the system language (any other language falls back to English)
 
 ## Build from source
 

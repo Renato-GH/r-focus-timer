@@ -19,12 +19,12 @@ struct TimerControl: ControlWidget {
         StaticControlConfiguration(kind: Self.kind, provider: Provider()) { isRunning in
             ControlWidgetToggle("R-FocusTimer", isOn: isRunning, action: ToggleTimerIntent()) { isOn in
                 // 一格大小时只显示图标：用和实时活动、菜单栏一致的专注图标，开关状态由系统着色区分（真机反馈）
-                Label(isOn ? "计时中" : "已停止", systemImage: Phase.work.symbolName)
+                Label(isOn ? "Running" : "Stopped", systemImage: Phase.work.symbolName)
             }
             .tint(.workPrimary)
         }
-        .displayName("开始 / 暂停计时")
-        .description("在控制中心直接开始或暂停当前阶段。")
+        .displayName("Start / Pause Timer")
+        .description("Start or pause the current phase from Control Center.")
     }
 
     struct Provider: ControlValueProvider {

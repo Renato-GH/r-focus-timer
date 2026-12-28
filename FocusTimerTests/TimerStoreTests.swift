@@ -302,8 +302,18 @@ struct TimerStoreTests {
         let presets = try persistence.container.mainContext.fetch(FetchDescriptor<TimerPreset>())
         #expect(presets.count == TimerPreset.builtInPresets().count)
         #expect(presets.allSatisfy { $0.isBuiltIn })
-        #expect(persistence.firstPresetConfig().presetName == "经典")
+        #expect(persistence.firstPresetConfig().presetName == String(localized: "Classic"))
         #expect(persistence.fallbackReason == nil)
+    }
+
+    /// 内置预设名跟随界面语言，自定义预设与内置同名时也原样显示
+    @Test func builtInPresetNamesFollowInterfaceLanguage() throws {
+        let classic = try #require(TimerPreset.builtInPresets().first)
+        #expect(classic.displayName == String(localized: "Classic"))
+        #expect(classic.sessionConfig.presetName == classic.displayName)
+
+        let custom = TimerPreset(name: classic.name, workSeconds: 600, restSeconds: 60, order: 100)
+        #expect(custom.displayName == classic.name)
     }
 
     // MARK: - 实时活动与小组件时间线
@@ -346,23 +356,24 @@ struct TimerStoreTests {
         let clock = TestClock(t0)
         let store = makeStore(clock: clock)
 
-        #expect(store.perform(.pause) == "当前没有在计时")
-        #expect(store.perform(.start).hasPrefix("开始专注工作"))
+        #expect(store.perform(.pause) == String(localized: "The timer isn’t running"))
+        let duration = String(localized: "\(config.workSeconds / 60) minutes")
+        #expect(store.perform(.start) == String(localized: "Starting \(Phase.work.displayName), \(duration)"))
         #expect(store.session.isRunning)
-        #expect(store.perform(.start) == "专注工作已经在计时了")
+        #expect(store.perform(.start) == String(localized: "\(Phase.work.displayName) is already running"))
 
         clock.advance(60)
-        #expect(store.perform(.pause) == "已暂停专注工作")
+        #expect(store.perform(.pause) == String(localized: "\(Phase.work.displayName) paused"))
         #expect(store.session.isPaused)
-        #expect(store.perform(.start) == "继续专注工作")
+        #expect(store.perform(.start) == String(localized: "Resuming \(Phase.work.displayName)"))
         #expect(store.session.isRunning)
 
-        #expect(store.perform(.skip) == "已跳过，下一阶段：休息时间")
+        #expect(store.perform(.skip) == String(localized: "Skipped. Next phase: \(Phase.rest.displayName)"))
         #expect(store.session == .idle(phase: .rest, config: config))
-        #expect(store.perform(.resume) == "没有暂停中的计时")
+        #expect(store.perform(.resume) == String(localized: "There’s no paused timer"))
 
         store.send(.start)
-        #expect(store.perform(.reset) == "已重置计时")
+        #expect(store.perform(.reset) == String(localized: "Timer reset"))
         #expect(store.session == .idle(phase: .work, config: config))
     }
 

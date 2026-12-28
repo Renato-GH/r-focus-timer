@@ -25,17 +25,17 @@ struct MainView: View {
 
     var body: some View {
         TabView(selection: $router.selectedTab) {
-            Tab("计时器", systemImage: "timer", value: AppTab.timer) {
+            Tab("Timer", systemImage: "timer", value: AppTab.timer) {
                 TimerTabView()
             }
 
-            Tab("统计", systemImage: "chart.bar", value: AppTab.statistics) {
+            Tab("Statistics", systemImage: "chart.bar", value: AppTab.statistics) {
                 StatisticsContainerView()
             }
 
             #if !os(macOS)
             // Mac 的设置在单独的「设置」窗口（⌘,）
-            Tab("设置", systemImage: "gear", value: AppTab.settings) {
+            Tab("Settings", systemImage: "gear", value: AppTab.settings) {
                 SettingsView()
             }
             #endif
@@ -48,10 +48,10 @@ struct MainView: View {
         .tint(timerStore.session.phase.themeColor)
         // 应用用户选择的主题（浅色/深色/跟随系统）
         .preferredColorScheme(settings.theme.colorScheme)
-        .alert("数据无法保存", isPresented: $showStorageFallbackAlert) {
-            Button("好", role: .cancel) {}
+        .alert("Data Can’t Be Saved", isPresented: $showStorageFallbackAlert) {
+            Button("OK", role: .cancel) {}
         } message: {
-            Text("数据库打开失败，本次使用临时存储，退出 App 后记录会丢失。\n\(Persistence.shared.fallbackReason ?? "")")
+            Text("The database couldn’t be opened, so temporary storage is in use. Records from this session will be lost when you quit the app.\n\(Persistence.shared.fallbackReason ?? "")")
         }
     }
 }

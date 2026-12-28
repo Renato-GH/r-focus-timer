@@ -51,7 +51,7 @@ struct TimerWidget: Widget {
             TimerWidgetView(display: entry.display)
         }
         .configurationDisplayName("R-FocusTimer")
-        .description("查看当前阶段与剩余时间，直接开始或暂停。")
+        .description("See the current phase and time remaining, and start or pause right away.")
         .supportedFamilies([
             .systemSmall, .systemMedium,
             .accessoryCircular, .accessoryRectangular, .accessoryInline

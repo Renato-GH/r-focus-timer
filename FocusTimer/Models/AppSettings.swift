@@ -25,16 +25,16 @@ enum SoundType: String, CaseIterable, Codable {
 
     var displayName: String {
         switch self {
-        case .bell: "铃声"
-        case .chime: "风铃"
-        case .bowl: "颂钵"
-        case .marimba: "木琴"
-        case .harp: "竖琴"
-        case .keys: "电钢琴"
-        case .droplet: "水滴"
-        case .musicBox: "八音盒"
-        case .pad: "暖音"
-        case .dingDong: "叮咚"
+        case .bell: String(localized: "Bell")
+        case .chime: String(localized: "Wind Chime")
+        case .bowl: String(localized: "Singing Bowl")
+        case .marimba: String(localized: "Marimba")
+        case .harp: String(localized: "Harp")
+        case .keys: String(localized: "Electric Piano")
+        case .droplet: String(localized: "Water Drop")
+        case .musicBox: String(localized: "Music Box")
+        case .pad: String(localized: "Warm Pad")
+        case .dingDong: String(localized: "Ding-Dong")
         }
     }
 
@@ -51,11 +51,11 @@ enum AppTheme: String, CaseIterable, Codable {
     var displayName: String {
         switch self {
         case .light:
-            return "浅色"
+            return String(localized: "Light")
         case .dark:
-            return "深色"
+            return String(localized: "Dark")
         case .system:
-            return "跟随系统"
+            return String(localized: "System")
         }
     }
 
@@ -75,8 +75,8 @@ enum AppTheme: String, CaseIterable, Codable {
 extension AlertStyle {
     var displayName: String {
         switch self {
-        case .notification: "通知"
-        case .alarm: "闹钟"
+        case .notification: String(localized: "Notification")
+        case .alarm: String(localized: "Alarm")
         }
     }
 }

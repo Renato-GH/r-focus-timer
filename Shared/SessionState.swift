@@ -33,7 +33,7 @@ nonisolated struct SessionConfig: Codable, Hashable, Sendable {
     /// 没有任何预设时使用的配置
     static let fallback = SessionConfig(
         presetID: nil,
-        presetName: "经典",
+        presetName: String(localized: "Classic"),
         workSeconds: 25 * 60,
         restSeconds: 5 * 60
     )

@@ -4,6 +4,7 @@
 //
 //  App Shortcuts：安装后自动出现在「快捷指令」和 Siri 里，不需要用户手动添加
 //
+//  短语的中文翻译在 AppShortcuts.xcstrings（以每组第一条英文短语为 key）。
 //  每条短语都必须包含 App 名称；不需要 Siri capability（免费账号可用）。
 //
 
@@ -14,48 +15,48 @@ struct FocusTimerShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: StartTimerIntent(),
             phrases: [
-                "用\(.applicationName)开始专注",
-                "\(.applicationName)开始专注",
-                "用\(.applicationName)开始计时",
-                "\(.applicationName)开始一轮专注"
+                "Start focusing with \(.applicationName)",
+                "Start \(.applicationName)",
+                "Start a timer with \(.applicationName)",
+                "Start a focus session with \(.applicationName)"
             ],
-            shortTitle: "开始专注",
+            shortTitle: "Start Focusing",
             systemImageName: "play.fill"
         )
         AppShortcut(
             intent: PauseTimerIntent(),
             phrases: [
-                "暂停\(.applicationName)",
-                "用\(.applicationName)暂停计时"
+                "Pause \(.applicationName)",
+                "Pause the timer in \(.applicationName)"
             ],
-            shortTitle: "暂停计时",
+            shortTitle: "Pause Timer",
             systemImageName: "pause.fill"
         )
         AppShortcut(
             intent: ResumeTimerIntent(),
             phrases: [
-                "继续\(.applicationName)",
-                "用\(.applicationName)继续计时"
+                "Resume \(.applicationName)",
+                "Resume the timer in \(.applicationName)"
             ],
-            shortTitle: "继续计时",
+            shortTitle: "Resume Timer",
             systemImageName: "playpause.fill"
         )
         AppShortcut(
             intent: SkipPhaseIntent(),
             phrases: [
-                "\(.applicationName)跳过当前阶段",
-                "用\(.applicationName)跳过这一阶段"
+                "Skip the current phase in \(.applicationName)",
+                "Skip this phase in \(.applicationName)"
             ],
-            shortTitle: "跳过阶段",
+            shortTitle: "Skip Phase",
             systemImageName: "forward.fill"
         )
         AppShortcut(
             intent: ResetTimerIntent(),
             phrases: [
-                "重置\(.applicationName)",
-                "用\(.applicationName)重置计时"
+                "Reset \(.applicationName)",
+                "Reset the timer in \(.applicationName)"
             ],
-            shortTitle: "重置计时",
+            shortTitle: "Reset Timer",
             systemImageName: "arrow.counterclockwise"
         )
     }

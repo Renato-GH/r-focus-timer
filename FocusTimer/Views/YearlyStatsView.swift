@@ -15,9 +15,9 @@ struct YearlyStatsView: View {
     var body: some View {
         VStack(spacing: DesignTokens.Spacing.lg) {
             PeriodNavigator(
-                title: "\(year)年",
-                previousLabel: "上一年",
-                nextLabel: "下一年",
+                title: StatsFormat.year(year),
+                previousLabel: "Previous Year",
+                nextLabel: "Next Year",
                 onPrevious: { year -= 1 },
                 onNext: { year += 1 }
             )
@@ -52,19 +52,19 @@ private struct YearlyStatsContent: View {
     var body: some View {
         // 横轴只显示数字，12 个标签在窄屏上不拥挤；列表里仍是「1月」
         let items = monthlyCounts.map { month in
-            CountItem(axisLabel: "\(month.month)", title: "\(month.month)月", count: month.count)
+            CountItem(axisLabel: "\(month.month)", title: StatsFormat.month(month.month), count: month.count)
         }
         VStack(spacing: DesignTokens.Spacing.lg) {
             StatCard(
-                title: "年度总计",
+                title: "Year Total",
                 value: "\(items.reduce(0) { $0 + $1.count })",
                 icon: "calendar.badge.clock",
                 color: .workPrimary
             )
             .padding(.horizontal)
 
-            CountBarChartCard(title: "月度分布", items: items)
-            CountListCard(title: "月度详情", items: items)
+            CountBarChartCard(title: "By Month", items: items)
+            CountListCard(title: "Monthly Details", items: items)
         }
     }
 }

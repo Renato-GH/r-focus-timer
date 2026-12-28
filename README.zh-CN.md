@@ -38,7 +38,7 @@ R-FocusTimer 是一个 iPhone 和 Mac 上的专注计时器：默认专注 25 �
 
 - iOS 27.0 或更高版本，或 macOS 27.0 或更高版本（只支持 iPhone 和 Mac，没有 iPad 和 Apple Watch App）
 - 构建需要 Xcode 27 或更高版本
-- 界面和 Siri 短语只有简体中文
+- 界面和 Siri 短语支持英文和简体中文，跟随系统语言（其他语言显示英文）
 
 ## 从源码构建
 

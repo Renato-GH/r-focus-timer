@@ -43,7 +43,7 @@ struct MenuBarLabel: View {
             Label(remaining, systemImage: symbol)
                 .labelStyle(.titleAndIcon)
                 .monospacedDigit()
-                .accessibilityLabel("\(display.statusLine)，剩余 \(remaining)")
+                .accessibilityLabel("\(display.statusLine), \(remaining) remaining")
         }
     }
 }
@@ -80,8 +80,8 @@ struct MenuBarPanel: View {
                 } label: {
                     Image(systemName: "arrow.counterclockwise")
                 }
-                .help("重置")
-                .accessibilityLabel("重置")
+                .help("Reset")
+                .accessibilityLabel("Reset")
 
                 Button {
                     store.performPrimaryAction()
@@ -98,15 +98,15 @@ struct MenuBarPanel: View {
                     Image(systemName: "forward.fill")
                 }
                 .disabled(session.isIdle)
-                .help("跳过当前阶段")
-                .accessibilityLabel("跳过当前阶段")
+                .help("Skip Current Phase")
+                .accessibilityLabel("Skip Current Phase")
             }
             .controlSize(.large)
 
             Divider()
 
             HStack {
-                Button("打开 R-FocusTimer") {
+                Button("Open R-FocusTimer") {
                     openWindow(id: FocusTimerApp.mainWindowID)
                     NSApplication.shared.activate()
                 }
@@ -118,15 +118,15 @@ struct MenuBarPanel: View {
                 } label: {
                     Image(systemName: "gear")
                 }
-                .help("设置")
-                .accessibilityLabel("设置")
+                .help("Settings")
+                .accessibilityLabel("Settings")
                 Button {
                     NSApplication.shared.terminate(nil)
                 } label: {
                     Image(systemName: "power")
                 }
-                .help("退出")
-                .accessibilityLabel("退出")
+                .help("Quit")
+                .accessibilityLabel("Quit")
             }
             .buttonStyle(.borderless)
         }
@@ -146,22 +146,22 @@ struct TimerCommands: Commands {
     var body: some Commands {
         // 设置是普通窗口（见 FocusTimerApp），接管系统的「设置…」菜单项与 ⌘,
         CommandGroup(replacing: .appSettings) {
-            Button("设置…") {
+            Button("Settings…") {
                 openWindow(id: FocusTimerApp.settingsWindowID)
             }
             .keyboardShortcut(",", modifiers: .command)
         }
 
-        CommandMenu("计时") {
-            Button("\(store.primaryActionTitle)（空格）") {
+        CommandMenu(Text(LocalizedStringResource("timer.section", defaultValue: "Timer"))) {
+            Button("\(store.primaryActionTitle) (Space)") {
                 store.performPrimaryAction()
             }
-            Button("跳过当前阶段") {
+            Button("Skip Current Phase") {
                 store.send(.skip)
             }
             .keyboardShortcut(.rightArrow, modifiers: .command)
             .disabled(store.session.isIdle)
-            Button("重置") {
+            Button("Reset") {
                 store.send(.reset)
             }
             .keyboardShortcut("r", modifiers: .command)

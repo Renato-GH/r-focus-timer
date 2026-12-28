@@ -131,16 +131,19 @@ final class NotificationService: NSObject {
 
     /// 不带表情的标题：AlarmKit 响铃界面自己会加闹钟图标
     static func plainTitle(for spec: AlertSpec) -> String {
-        "\(spec.endingPhase.shortName)结束"
+        switch spec.endingPhase {
+        case .work: String(localized: "Focus complete")
+        case .rest: String(localized: "Break over")
+        }
     }
 
     static func body(for spec: AlertSpec) -> String {
         let minutes = max(1, spec.nextPhaseSeconds / 60)
         switch (spec.endingPhase, spec.nextPhaseAutoStarts) {
-        case (.work, true): return "完成一次专注！\(minutes) 分钟休息已自动开始。"
-        case (.work, false): return "完成一次专注！打开 App 开始休息吧。"
-        case (.rest, true): return "休息结束，\(minutes) 分钟专注已自动开始。"
-        case (.rest, false): return "休息好了吗？打开 App 开始新的专注吧。"
+        case (.work, true): return String(localized: "Focus session complete! Your \(minutes)-minute break has started.")
+        case (.work, false): return String(localized: "Focus session complete! Open the app to start your break.")
+        case (.rest, true): return String(localized: "Break’s over. Your \(minutes)-minute focus session has started.")
+        case (.rest, false): return String(localized: "Feeling rested? Open the app to start a new focus session.")
         }
     }
 }

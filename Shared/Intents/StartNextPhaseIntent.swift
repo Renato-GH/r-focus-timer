@@ -10,11 +10,11 @@
 import AppIntents
 
 struct StartNextPhaseIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "开始下一阶段"
+    static let title: LocalizedStringResource = "Start Next Phase"
     /// 只供闹钟按钮使用，不出现在快捷指令里（公开的计时 Intent 见 TimerIntents.swift）
     static let isDiscoverable = false
 
-    @Parameter(title: "闹钟 ID") var alarmID: String
+    @Parameter(title: "Alarm ID") var alarmID: String
 
     init() {}
 
