@@ -4,7 +4,7 @@
 
 R-FocusTimer is a focus timer for iPhone and Mac: 25 minutes of focus, 5 minutes of rest, or any lengths you choose. It is for people who want a timer that lives in the system (Lock Screen, Control Center, menu bar, Siri) and keeps its data on the device.
 
-<!-- Screenshots: add iPhone and Mac images here -->
+![Timer and statistics on iPhone, yearly statistics on Mac](docs/images/screenshot.png)
 
 ## Features
 

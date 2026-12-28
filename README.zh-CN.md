@@ -4,7 +4,7 @@
 
 R-FocusTimer 是一个 iPhone 和 Mac 上的专注计时器：默认专注 25 分钟、休息 5 分钟，时长也可以自己定。适合希望直接在锁屏、控制中心、菜单栏和 Siri 里操作计时，并把数据留在本机的人。
 
-<!-- 截图：在这里放 iPhone 和 Mac 的图片 -->
+![iPhone 上的计时和统计，Mac 上的年度统计](docs/images/screenshot.zh-CN.png)
 
 ## 功能
 
