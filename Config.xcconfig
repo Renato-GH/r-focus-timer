@@ -1,0 +1,18 @@
+// 签名、标识和名称。用自己的值：在旁边新建 Local.xcconfig 覆盖，不用改工程文件。
+APP_BUNDLE_ID = io.github.renato-gh.R-FocusTimer
+DEVELOPMENT_TEAM =
+
+// 小组件的 ID 必须以 App 的 ID 开头
+WIDGETS_BUNDLE_ID = $(APP_BUNDLE_ID).FocusTimerWidgets
+// iPhone 上 App 与小组件共享计时状态用；Mac 版不用 App Group
+APP_GROUP_ID = group.$(APP_BUNDLE_ID)
+
+APP_NAME = R-FocusTimer
+APP_ICON_NAME = AppIcon
+// Siri 和快捷指令能听懂的中文名和读音
+APP_SPOKEN_NAME = 专注计时器
+APP_SPOKEN_NAME_HINT = zhuān zhù jì shí qì
+// 数据库文件名：改了会换一个新的空数据库
+APP_STORE_FILE = FocusTimer.store
+
+#include? "Local.xcconfig"

@@ -14,7 +14,7 @@ final class Persistence {
     static let shared = Persistence()
 
     /// store 文件名
-    static let storeFileName = "FocusTimer.store"
+    static let storeFileName = AppIdentity.storeFileName
 
     let container: ModelContainer
     /// 持久化 store 创建失败、当前使用内存存储时的错误描述

@@ -36,7 +36,7 @@ struct MenuBarLabel: View {
         let symbol = display.isPaused ? "pause.circle" : display.phase.symbolName
         if display.isIdle {
             Image(systemName: "timer")
-                .accessibilityLabel("R-FocusTimer")
+                .accessibilityLabel(AppIdentity.name)
         } else {
             let remaining = display.remainingText(at: date)
             // 用 Label 同时显示图标和时间：Text 里插值的 Image 在状态栏不显示（实测）
@@ -106,7 +106,7 @@ struct MenuBarPanel: View {
             Divider()
 
             HStack {
-                Button("Open R-FocusTimer") {
+                Button("Open \(AppIdentity.name)") {
                     openWindow(id: FocusTimerApp.mainWindowID)
                     NSApplication.shared.activate()
                 }

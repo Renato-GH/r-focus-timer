@@ -25,7 +25,7 @@ struct FocusTimerApp: App {
         _timerStore = State(initialValue: TimerStore.shared)
     }
 
-    /// 主窗口（Mac 菜单栏面板里的「打开 R-FocusTimer」用）
+    /// 主窗口（Mac 菜单栏面板里的「打开 App」用）
     static let mainWindowID = "main"
     /// Mac 设置窗口
     static let settingsWindowID = "settings"
@@ -46,9 +46,9 @@ struct FocusTimerApp: App {
 
     var body: some Scene {
         #if os(macOS)
-        // Mac 主窗口用单实例 Window：菜单栏「打开 R-FocusTimer」对 WindowGroup 调 openWindow 每次都会新开一个窗口，
+        // Mac 主窗口用单实例 Window：菜单栏「打开 App」对 WindowGroup 调 openWindow 每次都会新开一个窗口，
         // Window 则是把已有窗口带到前面；同时去掉了「新建窗口」⌘N
-        Window("R-FocusTimer", id: Self.mainWindowID) {
+        Window(AppIdentity.name, id: Self.mainWindowID) {
             MainView()
                 .environment(timerStore)
         }
@@ -72,7 +72,7 @@ struct FocusTimerApp: App {
         #endif
 
         #if os(macOS)
-        // Mac：设置放在单独的窗口（「R-FocusTimer › 设置…」⌘,），主窗口不再有设置标签页。
+        // Mac：设置放在单独的窗口（「App 菜单 › 设置…」⌘,），主窗口不再有设置标签页。
         // 不用 Settings 场景：它的窗口固定不能调整大小
         Window("Settings", id: Self.settingsWindowID) {
             SettingsView()

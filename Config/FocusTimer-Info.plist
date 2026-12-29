@@ -2,13 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>AppBundleID</key>
+	<string>$(APP_BUNDLE_ID)</string>
+	<key>AppGroupID</key>
+	<string>$(APP_GROUP_ID)</string>
+	<key>AppStoreFile</key>
+	<string>$(APP_STORE_FILE)</string>
 	<key>INAlternativeAppNames</key>
 	<array>
 		<dict>
 			<key>INAlternativeAppName</key>
-			<string>专注计时器</string>
+			<string>$(APP_SPOKEN_NAME)</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>zhuān zhù jì shí qì</string>
+			<string>$(APP_SPOKEN_NAME_HINT)</string>
 		</dict>
 		<dict>
 			<key>INAlternativeAppName</key>

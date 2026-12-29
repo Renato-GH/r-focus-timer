@@ -113,3 +113,7 @@ Thumbs.db
 # Reference materials (optional - remove if you want to track these)
 _reference/
 tmp/
+
+# 自己的签名设置和图标
+Local.xcconfig
+FocusTimer/AppIconLocal.icon/

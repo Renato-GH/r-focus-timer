@@ -9,11 +9,17 @@ fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 derived_data=build/ios-deploy
-app="$derived_data/Build/Products/Debug-iphoneos/R-FocusTimer.app"
+# App 名称取自 Config.xcconfig，有 Local.xcconfig 时以它为准
+configs=(Config.xcconfig)
+[[ -f Local.xcconfig ]] && configs+=(Local.xcconfig)
+app_name=$(awk -F' *= *' '$1 == "APP_NAME" { name = $2 } END { print name }' "${configs[@]}")
+app="$derived_data/Build/Products/Debug-iphoneos/$app_name.app"
 
+# 构建号 = commit 数，在设置页能看出装的是哪个提交
 xcodebuild build -project FocusTimer.xcodeproj -scheme FocusTimer \
     -configuration Debug -destination "platform=iOS,id=$IOS_DEVICE_UDID" \
-    -derivedDataPath "$derived_data" -allowProvisioningUpdates -jobs 1 </dev/null
+    -derivedDataPath "$derived_data" -allowProvisioningUpdates -jobs 1 \
+    CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" </dev/null
 
 expires=$(security cms -D -i "$app/embedded.mobileprovision" |
     plutil -extract ExpirationDate raw -expect date -)

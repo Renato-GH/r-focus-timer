@@ -61,12 +61,16 @@ xcodebuild -project FocusTimer.xcodeproj -scheme FocusTimer \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-To run it on your own devices, open `FocusTimer.xcodeproj` in Xcode and:
+To run it on your own devices:
 
-1. Under **Signing & Capabilities**, choose your own Team for the app, widget extension and test targets.
-2. Change the bundle IDs to your own. The widget extension's ID must start with the app's ID.
-3. For iPhone, change the App Group to your own in all three places: `FocusTimer/FocusTimer.entitlements`, `FocusTimerWidgets/FocusTimerWidgetsExtension.entitlements`, and `appGroupID` in `Shared/SessionSnapshotStore.swift`. The Mac app does not use an App Group.
-4. Select the `FocusTimer` scheme and run. The unit tests run on the Mac destination.
+1. Create `Local.xcconfig` next to `Config.xcconfig` with your own team and bundle ID. Git ignores this file. The widget extension's ID and the App Group are built from the bundle ID.
+
+   ```
+   DEVELOPMENT_TEAM = YOUR_TEAM_ID
+   APP_BUNDLE_ID = com.yourname.FocusTimer
+   ```
+
+2. Open `FocusTimer.xcodeproj` in Xcode, select the `FocusTimer` scheme and run. The unit tests run on the Mac destination.
 
 With a free Apple account, the iPhone app stops opening after 7 days and has to be installed again. `scripts/deploy_ios.sh` builds and reinstalls it from the command line:
 

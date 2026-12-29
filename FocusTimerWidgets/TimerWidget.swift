@@ -44,13 +44,13 @@ struct TimerTimelineProvider: TimelineProvider {
 // MARK: - 小组件
 
 struct TimerWidget: Widget {
-    static let kind = "io.github.renato-gh.R-FocusTimer.TimerWidget"
+    static let kind = "\(AppIdentity.bundleID).TimerWidget"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: TimerTimelineProvider()) { entry in
             TimerWidgetView(display: entry.display)
         }
-        .configurationDisplayName("R-FocusTimer")
+        .configurationDisplayName(AppIdentity.name)
         .description("See the current phase and time remaining, and start or pause right away.")
         .supportedFamilies([
             .systemSmall, .systemMedium,

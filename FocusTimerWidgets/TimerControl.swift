@@ -13,11 +13,11 @@ import WidgetKit
 import AppIntents
 
 struct TimerControl: ControlWidget {
-    static let kind = "io.github.renato-gh.R-FocusTimer.TimerControl"
+    static let kind = "\(AppIdentity.bundleID).TimerControl"
 
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind, provider: Provider()) { isRunning in
-            ControlWidgetToggle("R-FocusTimer", isOn: isRunning, action: ToggleTimerIntent()) { isOn in
+            ControlWidgetToggle(AppIdentity.name, isOn: isRunning, action: ToggleTimerIntent()) { isOn in
                 // 一格大小时只显示图标：用和实时活动、菜单栏一致的专注图标，开关状态由系统着色区分（真机反馈）
                 Label(isOn ? "Running" : "Stopped", systemImage: Phase.work.symbolName)
             }

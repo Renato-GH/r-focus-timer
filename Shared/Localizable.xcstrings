@@ -1074,12 +1074,12 @@
         }
       }
     },
-    "Open R-FocusTimer" : {
+    "Open %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 R-FocusTimer"
+            "value" : "打开 %@"
           }
         }
       }
@@ -1183,9 +1183,6 @@
           }
         }
       }
-    },
-    "R-FocusTimer" : {
-      "shouldTranslate" : false
     },
     "Ready for a break" : {
       "localizations" : {
@@ -1797,12 +1794,12 @@
         }
       }
     },
-    "When this Focus turns on, R-FocusTimer switches to the timer preset you choose. A running timer isn’t interrupted." : {
+    "When this Focus turns on, the timer switches to the preset you choose. A running timer isn’t interrupted." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "进入这个专注模式时，把 R-FocusTimer 切换到指定的计时预设。计时中不会被打断。"
+            "value" : "进入这个专注模式时，把计时器切换到指定的预设。计时中不会被打断。"
           }
         }
       }

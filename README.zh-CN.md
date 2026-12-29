@@ -61,12 +61,16 @@ xcodebuild -project FocusTimer.xcodeproj -scheme FocusTimer \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-要装到自己的设备上，用 Xcode 打开 `FocusTimer.xcodeproj`，然后：
+要装到自己的设备上：
 
-1. 在 **Signing & Capabilities** 里，为 App、小组件扩展和测试 target 选择自己的 Team。
-2. 把 bundle ID 换成自己的。小组件扩展的 ID 必须以 App 的 ID 开头。
-3. iPhone 版还要把 App Group 换成自己的，共三处：`FocusTimer/FocusTimer.entitlements`、`FocusTimerWidgets/FocusTimerWidgetsExtension.entitlements`，以及 `Shared/SessionSnapshotStore.swift` 里的 `appGroupID`。Mac 版不使用 App Group。
-4. 选择 `FocusTimer` scheme 运行。单元测试在 Mac 上运行。
+1. 在 `Config.xcconfig` 旁边新建 `Local.xcconfig`，写上你自己的 Team 和 bundle ID（Git 会忽略这个文件）。小组件扩展的 ID 和 App Group 会按 bundle ID 自动生成。
+
+   ```
+   DEVELOPMENT_TEAM = 你的 Team ID
+   APP_BUNDLE_ID = com.yourname.FocusTimer
+   ```
+
+2. 用 Xcode 打开 `FocusTimer.xcodeproj`，选择 `FocusTimer` scheme 运行。单元测试在 Mac 上运行。
 
 使用免费 Apple 账号时，iPhone 版 7 天后无法打开，需要重新安装。可以用 `scripts/deploy_ios.sh` 在命令行构建并重装：
 

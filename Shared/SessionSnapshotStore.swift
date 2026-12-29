@@ -12,7 +12,7 @@ import os
 
 nonisolated final class SessionSnapshotStore {
     /// App Group，只在 iOS 使用（App 与小组件扩展共享）。Mac 没有扩展，签名不带 App Group
-    static let appGroupID = "group.io.github.renato-gh.R-FocusTimer"
+    static let appGroupID = AppIdentity.appGroupID
     static let sessionKey = "activeSession.v1"
     static let timelineKey = "displayTimeline.v1"
     static let handledAlarmIDsKey = "handledAlarmIDs"

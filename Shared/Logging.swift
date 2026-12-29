@@ -9,6 +9,6 @@ import os
 
 nonisolated extension Logger {
     static func focusTimer(_ category: String) -> Logger {
-        Logger(subsystem: "io.github.renato-gh.R-FocusTimer", category: category)
+        Logger(subsystem: AppIdentity.bundleID, category: category)
     }
 }

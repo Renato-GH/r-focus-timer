@@ -11,7 +11,7 @@ import Foundation
 
 struct FocusTimerFocusFilter: SetFocusFilterIntent {
     static let title: LocalizedStringResource = "Timer Preset"
-    static let description = IntentDescription("When this Focus turns on, R-FocusTimer switches to the timer preset you choose. A running timer isn’t interrupted.")
+    static let description = IntentDescription("When this Focus turns on, the timer switches to the preset you choose. A running timer isn’t interrupted.")
 
     @Parameter(title: "Preset") var preset: PresetEntity?
 
