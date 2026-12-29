@@ -15,6 +15,9 @@ configs=(Config.xcconfig)
 app_name=$(awk -F' *= *' '$1 == "APP_NAME" { name = $2 } END { print name }' "${configs[@]}")
 app="$derived_data/Build/Products/Debug-iphoneos/$app_name.app"
 
+# 先清掉上次的产物：扩展改名后旧的会留在里面，和新的 ID 重复，手机会拒绝安装
+rm -rf "${app:?}"
+
 # 构建号 = commit 数，在设置页能看出装的是哪个提交
 xcodebuild build -project FocusTimer.xcodeproj -scheme FocusTimer \
     -configuration Debug -destination "platform=iOS,id=$IOS_DEVICE_UDID" \
