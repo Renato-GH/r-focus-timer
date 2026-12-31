@@ -194,7 +194,8 @@ nonisolated struct GimbalStoryTests {
     @Test(arguments: 0..<60)
     func anyInterruptionStaysContinuous(seed: Int) {
         var random = SplitMix(state: UInt64(seed) &* 7919 &+ 17)
-        let configs = [config(1500, 300), config(95, 61), config(130, 60), config(60 * 60, 600), config(90, 75)]
+        // 预设最短 1 分钟
+        let configs = [config(1500, 300), config(95, 61), config(130, 60), config(60 * 60, 600), config(90, 75), config(60, 61)]
         var c = configs[seed % configs.count]
         let total = Double(c.workSeconds)
         let launch: ActiveSession = seed % 3 == 0 ? .idle(phase: .work, config: c) : running(.work, c, elapsed: Double.random(in: 0..<total, using: &random), at: t0)
