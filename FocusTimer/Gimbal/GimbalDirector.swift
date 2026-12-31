@@ -25,8 +25,8 @@ final class GimbalDirector {
 
     @ObservationIgnored private let store: TimerStore
     @ObservationIgnored private var story: GimbalStory
-    /// 当天已完成的专注次数
-    @ObservationIgnored private var completedToday: () -> Int = { 0 }
+    /// 某天已完成的专注次数
+    @ObservationIgnored private var completedFocus: (Date) -> Int = { _ in 0 }
     @ObservationIgnored private var dayObserver: (any NSObjectProtocol)?
 
     /// 视图每次更新都会新建一个再丢掉，这里不能做查询、登记之类的事
@@ -40,10 +40,11 @@ final class GimbalDirector {
     }
 
     /// 视图出现时调用，重复调用只会对齐一次状态
-    func start(completedToday: @escaping () -> Int) {
-        self.completedToday = completedToday
+    func start(completedFocus: @escaping (Date) -> Int) {
+        self.completedFocus = completedFocus
         guard dayObserver == nil else { return refresh() }
-        story = GimbalStory(session: store.session, completed: completedToday(), at: Self.wallTime(CACurrentMediaTime()))
+        let current = current
+        story = GimbalStory(session: current.session, completed: current.completed, at: Self.wallTime(CACurrentMediaTime()))
         revision += 1
         // 空闲时跨过零点，珍珠归零
         dayObserver = NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
@@ -76,8 +77,20 @@ final class GimbalDirector {
         return story.frame(at: now)
     }
 
+    /// 从后台回来、画第一张之前调用，免得先闪一下离开前的状态
+    func willReturn() { refresh() }
+
+    /// 此刻的状态和已完成的专注次数。App 激活前 TimerStore 还没对账，后台期间到点的阶段在这里先推算出来。
+    /// 次数在计时中按这一段开始的那天算，跨过零点也不变；空闲时按今天算
+    private var current: (session: ActiveSession, completed: Int) {
+        let (session, records) = store.reconciled(), day = session.phaseStart ?? .now
+        let pending = records.count { $0.phase == .work && $0.outcome == .completed && Calendar.current.isDate($0.startDate, inSameDayAs: day) }
+        return (session, completedFocus(day) + pending)
+    }
+
     private func refresh() {
-        story.change(to: store.session, completedToday: completedToday(), at: Self.wallTime(CACurrentMediaTime()))
+        let current = current
+        story.change(to: current.session, completedToday: current.completed, at: Self.wallTime(CACurrentMediaTime()))
         revision += 1
     }
 

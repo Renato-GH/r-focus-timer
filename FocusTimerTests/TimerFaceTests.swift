@@ -63,11 +63,12 @@ struct TimerFaceTests {
 
     // MARK: - 状态变化传到画面
 
-    private func makeStore() -> TimerStore {
+    private func makeStore(recorder: FakeRecorder = FakeRecorder(), alerts: FakeAlerts = FakeAlerts(), autoLoop: Bool = false,
+                           now: @escaping () -> Date = { Date() }) -> TimerStore {
         TimerStore(snapshots: SessionSnapshotStore(defaults: UserDefaults(suiteName: "FocusTimerTests.\(UUID().uuidString)")!),
-                   alerts: FakeAlerts(), feedback: FakeFeedback(), recorder: FakeRecorder(),
+                   alerts: alerts, feedback: FakeFeedback(), recorder: recorder,
                    initialConfig: SessionConfig(presetID: UUID(), presetName: "经典", workSeconds: 1500, restSeconds: 300),
-                   schedulesDeadline: false, settings: { EngineSettings(autoLoop: false) })
+                   schedulesDeadline: false, now: now, settings: { EngineSettings(autoLoop: autoLoop) })
     }
 
     /// 等观察回调在主线程上跑完
@@ -77,7 +78,7 @@ struct TimerFaceTests {
 
     @Test func directorFollowsTheStore() async {
         let store = makeStore(), director = GimbalDirector(store: store)
-        director.start { 2 }
+        director.start { _ in 2 }
         let idle = director.frame(at: CACurrentMediaTime(), reduceMotion: false)
         #expect(!director.isMoving(at: CACurrentMediaTime() + 1))
         #expect(abs(idle.roundBead - 180) < 1e-9)
@@ -100,10 +101,45 @@ struct TimerFaceTests {
     /// 视图反复出现（切标签页）不会重复登记，也不改画面
     @Test func startingAgainChangesNothing() {
         let director = GimbalDirector(store: makeStore())
-        director.start { 1 }
+        director.start { _ in 1 }
         let before = director.frame(at: CACurrentMediaTime(), reduceMotion: false)
-        director.start { 1 }
+        director.start { _ in 1 }
         #expect(director.frame(at: CACurrentMediaTime(), reduceMotion: false) == before)
+    }
+
+    /// 计时中重开窗口：按这一段开始的那天数，跨过零点也不归零
+    @Test func runningSessionCountsTheDayItStarted() {
+        let store = makeStore(), director = GimbalDirector(store: store)
+        store.send(.start)
+        var asked: [Date] = []
+        director.start { asked.append($0); return 3 }
+        #expect(asked == [store.session.phaseStart])
+        #expect(abs(director.frame(at: CACurrentMediaTime(), reduceMotion: false).roundBead - 270) < 0.01)
+    }
+
+    /// 从后台回来、App 还没对账：画面已经是当前阶段，但状态和记录一样都不动
+    @Test(arguments: [false, true])
+    func returningShowsTheCurrentPhaseWithoutTouchingTheStore(autoLoop: Bool) async {
+        // 1510 秒前开始的专注，10 秒前已经到点
+        var clock = Date.now.addingTimeInterval(-1510)
+        let recorder = FakeRecorder(), store = makeStore(recorder: recorder, autoLoop: autoLoop, now: { clock })
+        store.send(.start)
+        clock = .now
+        let before = store.session, director = GimbalDirector(store: store)
+        director.start { _ in 1 + recorder.drafts.count }
+        director.willReturn()
+        let shown = director.frame(at: CACurrentMediaTime() + 1, reduceMotion: false)
+        #expect(shown.teeth[10].to == .focusPlanned && shown.teeth[0].to == (autoLoop ? .restElapsed : .focusPlanned))
+        #expect(store.session == before && recorder.drafts.isEmpty)
+
+        // 真正对账后还是同一个画面，珍珠也不会多走一轮
+        let time = CACurrentMediaTime() + 1, revision = director.revision
+        let expected = director.frame(at: time, reduceMotion: false)
+        store.send(.reconcile)
+        await settle(director, after: revision)
+        #expect(director.revision > revision && recorder.drafts.count == 1)
+        let now = director.frame(at: time, reduceMotion: false)
+        #expect(now.teeth == expected.teeth && abs(now.roundBead - expected.roundBead) < 0.01)
     }
 
     @Test func directorIsReleasedWithTheView() {
@@ -111,7 +147,7 @@ struct TimerFaceTests {
         weak var released: GimbalDirector?
         do {
             let director = GimbalDirector(store: store)
-            director.start { 0 }
+            director.start { _ in 0 }
             released = director
         }
         #expect(released == nil)

@@ -157,6 +157,8 @@ nonisolated struct GimbalStoryTests {
         let now = story.frame(at: t0 + 2000)
         #expect(now.minuteBead == 0 && now.secondBead == 0 && angle(now.pose, M.iconPose) < 1e-6)
         #expect(gap(now.roundBead, 75, per: 360) < 1e-9)
+        // 齿也不从旧画面淡过来
+        #expect(now.teeth.allSatisfy { $0 == .steady($0.to) } && now.teeth[10].to == .focusPlanned)
     }
 
     /// 自动循环在后台连着过了几段：轮次以记录为准
@@ -188,6 +190,28 @@ nonisolated struct GimbalStoryTests {
         let a = story.frame(at: t0 + 90), b = again.frame(at: t0 + 110)
         #expect(angle(a.pose, b.pose) < 1e-6 && a.minuteBead == b.minuteBead && a.secondBead == b.secondBead && a.teeth == b.teeth)
         #expect(!again.isMoving(at: t0 + 110))
+    }
+
+    /// 展开还没完就到点：没开自动、开了自动都接得上
+    @Test(arguments: [0.05, 0.4, 0.9, 1.3, 1.8, 2.3], [Phase.work, .rest])
+    func arrivingWhileUnfoldingStaysContinuous(left: Double, phase: Phase) {
+        for autoLoop in [false, true] {
+            let c = config(1500, 300), total = Double(c.seconds(for: phase)), step = 1.0 / 240
+            var story = GimbalStory(session: running(phase, c, elapsed: total - left, at: t0), completed: 1, at: t0)
+            story.unfold(at: t0)
+            var last = story.frame(at: t0), arrived = false
+            for i in 1...(240 * 6) {
+                let t = t0 + Double(i) * step
+                if !arrived, t >= t0 + left {
+                    arrived = true
+                    reduce(&story, .tick, at: t, today: 2, autoLoop: autoLoop)
+                }
+                let now = story.frame(at: t), moved = angle(now.pose, last.pose)
+                #expect(moved < 900 * step, "剩 \(left) 秒，第 \(t - t0) 秒转了 \(moved) 度")
+                last = now
+            }
+            #expect(arrived)
+        }
     }
 
     /// 随便什么时候按什么键，画面都不能跳

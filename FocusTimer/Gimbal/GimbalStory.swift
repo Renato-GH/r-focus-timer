@@ -127,7 +127,7 @@ nonisolated struct GimbalStory: Sendable {
         chapters = [chapter]
     }
 
-    /// completedToday 是当天已完成的专注次数，只在空闲时采用
+    /// completedToday 是当天已完成的专注次数，只在空闲、或在后台连着过了几段时采用
     mutating func change(to session: ActiveSession, completedToday: Int, at time: Double) {
         let old = chapters[chapters.count - 1]
         let arrival = Self.arrival(from: old.session, to: session, at: time)
@@ -171,6 +171,10 @@ nonisolated struct GimbalStory: Sendable {
             glide(from: old, into: &next, sameRun: sameRun, at: time)
         }
 
+        if let arrival, time - arrival > Tokens.arriveHold {
+            // 过后才知道到点了（从后台回来）：直接是现在的样子，不从旧画面淡过来
+            chapters = []
+        }
         // 变色要往回看一小段，旧的章节多留一会儿
         chapters.removeAll { $0.start < time - 1 && $0.start != old.start }
         chapters.append(next)

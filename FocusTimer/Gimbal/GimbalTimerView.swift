@@ -50,7 +50,7 @@ struct GimbalTimerView: View {
             }
         }
         .onAppear {
-            director.start { [modelContext] in RecordService(context: modelContext).completedFocusCount() }
+            director.start { [modelContext] day in RecordService(context: modelContext).completedFocusCount(on: day) }
         }
     }
 
@@ -61,7 +61,7 @@ struct GimbalTimerView: View {
                     .transition(.opacity)
             }
             GimbalView(revision: [director.revision, reduceMotion ? 1 : 0],
-                       onReady: director.ready, onFailure: onFailure,
+                       onReady: director.ready, onFailure: onFailure, onReturn: director.willReturn,
                        isMoving: director.isMoving) { [director, reduceMotion] time in
                 director.frame(at: time, reduceMotion: reduceMotion)
             }

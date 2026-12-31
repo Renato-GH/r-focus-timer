@@ -130,6 +130,13 @@ final class TimerStore {
         }
     }
 
+    /// 此刻对账会得到的状态，以及要补记的专注。只推算，不改动状态，也不写记录、不提醒：
+    /// 从后台回来、App 还没激活时，画面靠它直接显示当前阶段
+    func reconciled() -> (session: ActiveSession, records: [FocusRecordDraft]) {
+        let (next, effects) = FocusTimerEngine.reduce(session, .reconcile, now: now(), settings: settings())
+        return (next, effects.compactMap { if case .record(let draft) = $0 { draft } else { nil } })
+    }
+
     /// 空闲时让配置跟上最新预设：选中的预设被编辑则刷新时长，已删除则换成第一个预设
     ///
     /// 启动时、会话回到空闲时、PresetService 改动预设后调用；运行中的会话只认开始时拷贝的配置，这里不动。
