@@ -250,9 +250,9 @@ nonisolated enum GimbalMotion {
         // 超过一圈会重叠，只标当前阶段，免得数错
         let fitsBoth = focus + rest <= count
         var focus = focus, lit = lit
-        if stage == .focus, lit > count {
-            // 第二圈：重新从 12 点点亮，只标剩下的
-            let laps = (lit - 1) / count * count
+        if stage == .focus, lit > count, focus > count {
+            // 第二圈：重新从 12 点点亮，只标剩下的。到点时正好整圈就保持整圈亮着
+            let laps = min(lit - 1, focus - 1) / count * count
             focus -= laps
             lit -= laps
         }

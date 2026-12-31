@@ -188,6 +188,15 @@ struct GimbalMotionTests {
         #expect(second.filter { $0 == .blank }.count == 29)
     }
 
+    /// 专注正好 60、120 分钟，到点时整圈亮着，不退回只剩 12 点一根
+    @Test(arguments: [60, 120])
+    func wholeCirclesStayLitOnArrival(minutes: Int) {
+        for lit in [minutes, minutes + 1] {
+            let teeth = M.teeth(focus: minutes, rest: 5, stage: .focus, lit: lit)
+            #expect(teeth.allSatisfy { $0 == .focusElapsed }, "已亮 \(lit) 根")
+        }
+    }
+
     @Test func toothColourFadesThroughBlackAndSettles() throws {
         let change = 1.0
         func blend(_ t: Double) -> GimbalToothBlend {
