@@ -45,6 +45,21 @@ final class FakeLiveActivities: LiveActivityDriving {
     func sync(_ timeline: [TimerDisplay], settings: EngineSettings) { syncs.append(timeline) }
 }
 
+/// 只放在内存里的 UserDefaults：测试不在磁盘上留下设置文件
+///（removePersistentDomain 只清空内容，空的 plist 还会留着）
+nonisolated final class MemoryDefaults: UserDefaults, @unchecked Sendable {
+    private var values: [String: Any] = [:]
+
+    convenience init() {
+        self.init(suiteName: nil)!
+    }
+
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func data(forKey key: String) -> Data? { values[key] as? Data }
+    override func stringArray(forKey key: String) -> [String]? { values[key] as? [String] }
+}
+
 /// 可手动拨动的时钟
 final class TestClock {
     var now: Date
@@ -57,7 +72,7 @@ final class TestClock {
 struct TimerStoreTests {
     let t0 = Date(timeIntervalSince1970: 1_790_589_600)
     let config = SessionConfig(presetID: UUID(), presetName: "经典", workSeconds: 1500, restSeconds: 300)
-    let defaults = UserDefaults(suiteName: "FocusTimerTests.\(UUID().uuidString)")!
+    let defaults = MemoryDefaults()
 
     private func makeStore(
         clock: TestClock,

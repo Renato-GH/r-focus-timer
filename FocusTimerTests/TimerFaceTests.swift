@@ -65,7 +65,7 @@ struct TimerFaceTests {
 
     private func makeStore(recorder: FakeRecorder = FakeRecorder(), alerts: FakeAlerts = FakeAlerts(), autoLoop: Bool = false,
                            now: @escaping () -> Date = { Date() }) -> TimerStore {
-        TimerStore(snapshots: SessionSnapshotStore(defaults: UserDefaults(suiteName: "FocusTimerTests.\(UUID().uuidString)")!),
+        TimerStore(snapshots: SessionSnapshotStore(defaults: MemoryDefaults()),
                    alerts: alerts, feedback: FakeFeedback(), recorder: recorder,
                    initialConfig: SessionConfig(presetID: UUID(), presetName: "经典", workSeconds: 1500, restSeconds: 300),
                    schedulesDeadline: false, now: now, settings: { EngineSettings(autoLoop: autoLoop) })
