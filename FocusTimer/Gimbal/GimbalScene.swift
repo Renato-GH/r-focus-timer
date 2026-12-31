@@ -38,8 +38,7 @@ final class GimbalScene {
         root.orientation = simd_quatf(angle: -.pi / 2, axis: SIMD3(1, 0, 0))
 
         var lights: [GimbalEnvironment.Kind: Entity] = [:]
-        for kind in GimbalEnvironment.Kind.allCases {
-            guard let resource = try await GimbalEnvironment(kind: kind, isDark: palette.isDark).resource() else { continue }
+        for (kind, resource) in try await GimbalEnvironment.resources(isDark: palette.isDark) {
             let light = Entity()
             light.components.set(ImageBasedLightComponent(source: .single(resource)))
             root.addChild(light)

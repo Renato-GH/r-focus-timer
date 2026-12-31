@@ -21,6 +21,7 @@ struct GimbalPreviewView: View {
     @State private var model = GimbalPreviewModel()
     @State private var appearance = UserDefaults.standard.string(forKey: "GimbalAppearance") == "light" ? ColorScheme.light : .dark
     @State private var reading = GimbalMeter.Reading()
+    @State private var isVisible = true
     private let showsControls = UserDefaults.standard.object(forKey: "GimbalControls") == nil || UserDefaults.standard.bool(forKey: "GimbalControls")
 
     private typealias Tokens = DesignTokens.Gimbal.Display
@@ -32,7 +33,7 @@ struct GimbalPreviewView: View {
                 .frame(maxWidth: Tokens.previewSide, maxHeight: Tokens.previewSide)
             if model.source != .ring {
                 // 每秒才变一次的数字，不跟着每帧刷新
-                TimelineView(.periodic(from: .now, by: model.isMoving ? Tokens.clockInterval : DesignTokens.Timer.idleRefreshInterval)) { _ in
+                TimelineView(.periodic(from: .now, by: model.isMoving && isVisible ? Tokens.clockInterval : DesignTokens.Timer.idleRefreshInterval)) { _ in
                     Text(verbatim: model.clock(at: CACurrentMediaTime()))
                         .font(.system(size: Tokens.digits, weight: .light, design: .rounded))
                         .monospacedDigit()
@@ -65,7 +66,8 @@ struct GimbalPreviewView: View {
             }
             .environment(model.ringStore)
         } else {
-            GimbalView(isAnimating: model.isMoving, framesPerSecond: model.framesPerSecond, revision: model.revision) { [model] time in
+            GimbalView(isAnimating: model.isMoving, framesPerSecond: model.framesPerSecond, revision: model.revision,
+                       onVisibilityChange: { isVisible = $0 }) { [model] time in
                 model.frame(at: time)
             }
         }
@@ -85,7 +87,7 @@ struct GimbalPreviewView: View {
             }
 
             // 拖动时间；播放时滑块每秒跟上一次
-            TimelineView(.periodic(from: .now, by: model.isMoving ? DesignTokens.Timer.ringRefreshInterval : DesignTokens.Timer.idleRefreshInterval)) { _ in
+            TimelineView(.periodic(from: .now, by: model.isMoving && isVisible ? DesignTokens.Timer.ringRefreshInterval : DesignTokens.Timer.idleRefreshInterval)) { _ in
                 Slider(value: Binding(get: { model.position(at: CACurrentMediaTime()) }, set: { model.seek(to: $0) }), in: 0...model.duration)
             }
 

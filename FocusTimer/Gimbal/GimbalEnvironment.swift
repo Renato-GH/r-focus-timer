@@ -104,7 +104,15 @@ nonisolated struct GimbalEnvironment: Sendable {
                        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 
-    @MainActor func resource() async throws -> EnvironmentResource? {
+    /// 三张图各自独立，同时生成
+    @MainActor static func resources(isDark: Bool) async throws -> [Kind: EnvironmentResource] {
+        async let main = GimbalEnvironment(kind: .main, isDark: isDark).resource()
+        async let outerRing = GimbalEnvironment(kind: .outerRing, isDark: isDark).resource()
+        async let gem = GimbalEnvironment(kind: .gem, isDark: isDark).resource()
+        return try await [.main: main, .outerRing: outerRing, .gem: gem].compactMapValues { $0 }
+    }
+
+    @MainActor private func resource() async throws -> EnvironmentResource? {
         let environment = self
         guard let image = await Task.detached(priority: .userInitiated, operation: { environment.image() }).value else { return nil }
         return try await EnvironmentResource(equirectangular: image,

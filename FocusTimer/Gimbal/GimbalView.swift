@@ -24,6 +24,8 @@ struct GimbalView {
     var framesPerSecond: Int
     /// 静止时画面变了就换一个值，触发重画一张
     var revision: AnyHashable = 0
+    /// 看得见或看不见了；旁边跟着走的内容可以一起停
+    var onVisibilityChange: ((Bool) -> Void)?
     /// 给定时刻（CACurrentMediaTime 的时间轴）的画面
     var frame: (Double) -> GimbalFrame
 
@@ -31,6 +33,7 @@ struct GimbalView {
 
     fileprivate func update(_ surface: GimbalSurface) {
         surface.frame = frame
+        surface.onVisibilityChange = onVisibilityChange
         surface.framesPerSecond = framesPerSecond
         surface.isAnimating = isAnimating
         surface.show(GimbalPalette(colorScheme: colorScheme), revision: revision)
@@ -52,8 +55,11 @@ final class GimbalSurface: NSObject {
             refreshLink()
             // 看不见的时候可能换过画面，回来先补一张
             if isVisible { drawOnce() }
+            // 可能正处在 SwiftUI 的更新过程中，等它结束再通知
+            Task { [onVisibilityChange, isVisible] in onVisibilityChange?(isVisible) }
         }
     }
+    var onVisibilityChange: ((Bool) -> Void)?
     /// 由平台视图提供：Mac 的显示链接要从视图取，才会跟着所在的显示器走
     var makeLink: ((Any, Selector) -> CADisplayLink)?
 
@@ -99,7 +105,9 @@ final class GimbalSurface: NSObject {
         let teeth = (frame?(CACurrentMediaTime()).teeth) ?? GimbalMotion.teeth(focus: 0, rest: 0).map(GimbalToothBlend.steady)
         Task { [weak self] in
             do {
+                let started = CACurrentMediaTime()
                 let renderer = try await GimbalRenderer(palette: palette, teeth: teeth)
+                Logger.focusTimer("gimbal").info("Gimbal scene ready in \(CACurrentMediaTime() - started, format: .fixed(precision: 2)) s")
                 // 加载期间外观可能又变了，只认最后一次
                 guard let self, self.palette == palette else { return }
                 self.renderer = renderer

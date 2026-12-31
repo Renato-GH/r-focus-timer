@@ -39,6 +39,8 @@ nonisolated final class GimbalMeter: Sendable {
 
     func track(_ drawable: any CAMetalDrawable, framesPerSecond: Int) {
         state.withLock { $0.reading.drawn += 1 }
+        // 模拟器没有上屏回调，性能数据本来也不算数
+        #if !targetEnvironment(simulator)
         drawable.addPresentedHandler { drawable in
             // 没有上屏的帧时间是 0
             let time = drawable.presentedTime
@@ -54,6 +56,7 @@ nonisolated final class GimbalMeter: Sendable {
                 $0.lastPresented = time
             }
         }
+        #endif
     }
 
     func encoded(_ seconds: Double) {
