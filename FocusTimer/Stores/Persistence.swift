@@ -11,7 +11,12 @@ import os
 
 @MainActor
 final class Persistence {
+    #if DEBUG
+    /// 按脚本检查界面时不碰磁盘上的数据
+    static let shared = Persistence(inMemory: TimerScript.isRequested)
+    #else
     static let shared = Persistence()
+    #endif
 
     /// store 文件名
     static let storeFileName = AppIdentity.storeFileName
@@ -51,6 +56,9 @@ final class Persistence {
             fallbackReason = error.localizedDescription
         }
         seedBuiltInPresetsIfNeeded()
+        #if DEBUG
+        if inMemory, TimerScript.isRequested { TimerScript.seed(container.mainContext) }
+        #endif
     }
 
     /// 没有任何预设时写入内置预设

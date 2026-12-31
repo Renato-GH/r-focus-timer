@@ -2,7 +2,7 @@
 //  GimbalView.swift
 //  FocusTimer
 //
-//  三环万向架的显示视图。只有「需要动」并且「看得见」时才挂 CADisplayLink；
+//  三环万向架的显示视图。只有「画面还在变」并且「看得见」时才挂 CADisplayLink；
 //  其余时候画一张就停，不再占用 CPU 和 GPU
 //
 
@@ -19,23 +19,29 @@ import UIKit
 
 /// 在 SwiftUI 里显示仪器；按正方形取景
 struct GimbalView {
-    /// 画面在随时间变化。暂停、等待时传 false
-    var isAnimating: Bool
-    var framesPerSecond: Int
-    /// 静止时画面变了就换一个值，触发重画一张
+    var framesPerSecond = DesignTokens.Gimbal.Display.framesPerSecond
+    /// 内容变了就换一个值：重新判断要不要动，不用动也重画一张
     var revision: AnyHashable = 0
+    /// 场景加载好了，而且看得见，马上要画第一张
+    var onReady: (() -> Void)?
+    /// 场景加载不了
+    var onFailure: (() -> Void)?
     /// 看得见或看不见了；旁边跟着走的内容可以一起停
     var onVisibilityChange: ((Bool) -> Void)?
-    /// 给定时刻（CACurrentMediaTime 的时间轴）的画面
+    /// 给定时刻（CACurrentMediaTime 的时间轴）之后画面还会不会变。暂停、等待时是 false
+    var isMoving: (Double) -> Bool
+    /// 给定时刻的画面
     var frame: (Double) -> GimbalFrame
 
     @Environment(\.colorScheme) private var colorScheme
 
     fileprivate func update(_ surface: GimbalSurface) {
         surface.frame = frame
+        surface.isMoving = isMoving
+        surface.onReady = onReady
+        surface.onFailure = onFailure
         surface.onVisibilityChange = onVisibilityChange
         surface.framesPerSecond = framesPerSecond
-        surface.isAnimating = isAnimating
         surface.show(GimbalPalette(colorScheme: colorScheme), revision: revision)
     }
 }
@@ -47,7 +53,9 @@ final class GimbalSurface: NSObject {
     let layer = CAMetalLayer()
     var frame: ((Double) -> GimbalFrame)?
     var framesPerSecond = DesignTokens.Gimbal.Display.framesPerSecond { didSet { if framesPerSecond != oldValue { applyRate() } } }
-    var isAnimating = false { didSet { if isAnimating != oldValue { refreshLink() } } }
+    var isMoving: ((Double) -> Bool)?
+    var onReady: (() -> Void)?
+    var onFailure: (() -> Void)?
     /// 视图在窗口里、窗口看得见、App 不在后台
     var isVisible = false {
         didSet {
@@ -68,6 +76,8 @@ final class GimbalSurface: NSObject {
     private var revision: AnyHashable?
     private var link: CADisplayLink?
     private var lastDraw: Double?
+    private var lastFrame: GimbalFrame?
+    private var isReady = false
     private var loading: Task<Void, Never>?
 
     override init() {
@@ -82,7 +92,8 @@ final class GimbalSurface: NSObject {
         if palette != self.palette {
             self.palette = palette
             load(palette)
-        } else if revision != self.revision, !isAnimating {
+        } else if revision != self.revision {
+            refreshLink()
             drawOnce()
         }
         self.revision = revision
@@ -93,6 +104,7 @@ final class GimbalSurface: NSObject {
         guard pixels.width > 0, pixels.height > 0, pixels != layer.drawableSize || scale != layer.contentsScale else { return }
         layer.contentsScale = scale
         layer.drawableSize = pixels
+        lastFrame = nil
         drawOnce()
     }
 
@@ -119,18 +131,25 @@ final class GimbalSurface: NSObject {
                 // 加载期间外观可能又变了，只认最后一次
                 guard let self, !Task.isCancelled, self.palette == palette else { return }
                 self.renderer = renderer
+                lastFrame = nil
                 refreshLink()
                 drawOnce()
             } catch is CancellationError {
                 // 视图没了或外观又变了，不用管
             } catch {
                 Logger.focusTimer("gimbal").error("Gimbal scene failed to load: \(error)")
+                // 换外观时加载失败，就继续用原来那套
+                if let self, renderer == nil { onFailure?() }
             }
         }
     }
 
     private func refreshLink() {
-        guard isAnimating, isVisible, renderer != nil else { return stop() }
+        if !isReady, isVisible, renderer != nil {
+            isReady = true
+            onReady?()
+        }
+        guard isVisible, renderer != nil, isMoving?(CACurrentMediaTime()) ?? false else { return stop() }
         guard link == nil else { return }
         lastDraw = nil
         link = makeLink?(self, #selector(step(_:)))
@@ -143,7 +162,12 @@ final class GimbalSurface: NSObject {
         link?.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
     }
 
-    @objc private func step(_ link: CADisplayLink) { draw(at: link.targetTimestamp) }
+    @objc private func step(_ link: CADisplayLink) {
+        let time = link.targetTimestamp
+        draw(at: time)
+        // 收完了：最后一张已经画好
+        if !(isMoving?(time) ?? false) { stop() }
+    }
 
     private func drawOnce() {
         guard isVisible, link == nil else { return }
@@ -151,7 +175,9 @@ final class GimbalSurface: NSObject {
     }
 
     private func draw(at time: Double) {
-        guard let renderer, let frame, layer.drawableSize.width > 0, let drawable = layer.nextDrawable() else { return }
+        guard let renderer, let frame = frame?(time), layer.drawableSize.width > 0 else { return }
+        // 和上一张完全一样就不用画（减弱动态效果时大部分时间如此）
+        guard frame != lastFrame, let drawable = layer.nextDrawable() else { return }
         #if DEBUG
         let started = CACurrentMediaTime()
         GimbalMeter.shared.track(drawable, framesPerSecond: framesPerSecond)
@@ -160,9 +186,10 @@ final class GimbalSurface: NSObject {
         nonisolated(unsafe) let target = drawable
         do {
             // 画面全由时刻算出，deltaTime 只是给 RealityKit 内部用
-            try renderer.draw(frame(time), to: drawable.texture, deltaTime: lastDraw.map { time - $0 } ?? 0,
+            try renderer.draw(frame, to: drawable.texture, deltaTime: lastDraw.map { time - $0 } ?? 0,
                               onScheduled: { target.present() })
             lastDraw = time
+            lastFrame = frame
         } catch {
             Logger.focusTimer("gimbal").error("Gimbal draw failed: \(error)")
         }

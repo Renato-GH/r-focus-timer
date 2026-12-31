@@ -814,6 +814,16 @@
         }
       }
     },
+    "Gimbal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "三环"
+          }
+        }
+      }
+    },
     "Good start! Keep it up." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1284,6 +1294,16 @@
         }
       }
     },
+    "Ring" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圆环"
+          }
+        }
+      }
+    },
     "Running" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1650,6 +1670,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "计时器"
+          }
+        }
+      }
+    },
+    "Timer Face" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计时界面"
           }
         }
       }

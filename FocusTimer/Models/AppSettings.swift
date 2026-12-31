@@ -72,6 +72,21 @@ enum AppTheme: String, CaseIterable, Codable {
     }
 }
 
+/// 计时界面
+enum TimerFace: String, CaseIterable, Codable {
+    /// 圆环，数字在环内
+    case ring
+    /// 三环万向架，数字在下方
+    case gimbal
+
+    var displayName: String {
+        switch self {
+        case .ring: String(localized: "Ring")
+        case .gimbal: String(localized: "Gimbal")
+        }
+    }
+}
+
 extension AlertStyle {
     var displayName: String {
         switch self {
@@ -103,6 +118,7 @@ final class AppSettingsManager {
         static let autoLoop = "timer.autoLoop"
         static let showSeconds = "timer.showSeconds"
         static let theme = "ui.theme"
+        static let timerFace = "ui.timerFace"
     }
 
     // MARK: - 通知设置
@@ -144,6 +160,10 @@ final class AppSettingsManager {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: Key.theme) }
     }
 
+    var timerFace: TimerFace = TimerFace(rawValue: UserDefaults.standard.string(forKey: Key.timerFace) ?? "") ?? .ring {
+        didSet { UserDefaults.standard.set(timerFace.rawValue, forKey: Key.timerFace) }
+    }
+
     // MARK: - 方法
 
     /// 重置所有设置为默认值
@@ -156,6 +176,7 @@ final class AppSettingsManager {
         autoLoop = false
         showSeconds = true
         theme = .system
+        timerFace = .ring
     }
 }
 

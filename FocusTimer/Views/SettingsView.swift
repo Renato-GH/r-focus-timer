@@ -192,6 +192,14 @@ struct SettingsView: View {
                 }
             }
             .pickerStyle(.segmented)
+
+            // 计时界面：圆环或三环万向架
+            Picker("Timer Face", selection: $settings.timerFace) {
+                ForEach(TimerFace.allCases, id: \.self) { face in
+                    Text(face.displayName).tag(face)
+                }
+            }
+            .pickerStyle(.segmented)
         }
     }
     

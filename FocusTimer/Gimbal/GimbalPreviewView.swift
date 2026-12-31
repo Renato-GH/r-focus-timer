@@ -92,8 +92,8 @@ struct GimbalPreviewView: View {
             }
             .environment(model.ringStore)
         } else {
-            GimbalView(isAnimating: model.isMoving, framesPerSecond: model.framesPerSecond, revision: model.revision,
-                       onVisibilityChange: { isVisible = $0 }) { [model] time in
+            GimbalView(framesPerSecond: model.framesPerSecond, revision: model.revision,
+                       onVisibilityChange: { isVisible = $0 }, isMoving: { [model] _ in model.isMoving }) { [model] time in
                 model.frame(at: time)
             }
         }
@@ -178,7 +178,7 @@ final class GimbalPreviewModel {
     init() {
         let defaults = UserDefaults.standard
         source = defaults.string(forKey: "GimbalSource").flatMap(Source.init) ?? .demo
-        framesPerSecond = defaults.integer(forKey: "GimbalFPS") == 30 ? 30 : DesignTokens.Gimbal.Display.framesPerSecond
+        framesPerSecond = defaults.integer(forKey: "GimbalFPS") == 60 ? 60 : DesignTokens.Gimbal.Display.framesPerSecond
         origin = defaults.double(forKey: "GimbalPosition")
     }
 

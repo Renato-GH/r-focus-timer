@@ -31,6 +31,7 @@ final class GimbalScene {
     private var beads: [(entity: Entity, radius: Double)] = []
     private var toothTextures: (base: TextureResource, glow: TextureResource)?
     private var shownTeeth: [GimbalToothBlend] = []
+    private var shownOpacity = SIMD3<Double>(repeating: 1)
 
     init(palette: GimbalPalette, teeth: [GimbalToothBlend]) async throws {
         self.palette = palette
@@ -144,6 +145,14 @@ final class GimbalScene {
         for (bead, angle) in zip(beads, degrees) {
             let a = GimbalMotion.radians(angle)
             bead.entity.position = SIMD3<Float>(SIMD3(cos(a), sin(a), 0) * bead.radius)
+        }
+        if frame.beadOpacity != shownOpacity {
+            for (index, bead) in beads.enumerated() {
+                let opacity = frame.beadOpacity[index == 0 ? 0 : index == 1 ? 2 : 1]
+                // 平时不挂这个组件，免得走半透明绘制
+                if opacity < 1 { bead.entity.components.set(OpacityComponent(opacity: Float(opacity))) } else { bead.entity.components.remove(OpacityComponent.self) }
+            }
+            shownOpacity = frame.beadOpacity
         }
         if frame.teeth != shownTeeth, let textures = toothTextures, let images = palette.toothImages(frame.teeth) {
             let options = TextureResource.CreateOptions(semantic: .color, compression: .none, mipmapsMode: .none)

@@ -52,6 +52,7 @@ struct FocusTimerApp: App {
         } else {
             MainView()
                 .environment(timerStore)
+                .task { await TimerScript.run(timerStore) }
         }
         #else
         MainView()

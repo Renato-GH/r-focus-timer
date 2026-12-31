@@ -2,7 +2,7 @@
 //  TimerTabView.swift
 //  FocusTimer
 //
-//  计时器主界面：竖屏上下排列，横屏 / 宽窗口左右排列，圆环直径随可用空间变化
+//  计时器主界面：竖屏上下排列，横屏 / 宽窗口左右排列，圆环或三环的大小随可用空间变化
 //
 
 import SwiftUI
@@ -13,12 +13,17 @@ struct TimerTabView: View {
     @Environment(TimerStore.self) private var store
     /// 整排预设按钮全部可见时的宽度（由 PresetSelectorView 测量）
     @State private var presetRowWidth: CGFloat = 0
+    /// 三环的场景加载不了，这次运行改用圆环
+    @State private var gimbalFailed = false
     #if os(macOS)
     /// 计时页获得键盘焦点，空格开始 / 暂停
     @FocusState private var keyboardFocused: Bool
     #endif
 
+    private let settings = AppSettingsManager.shared
+
     private var phase: Phase { store.session.phase }
+    private var face: TimerFace { gimbalFailed ? .ring : settings.timerFace }
 
     private typealias Tokens = DesignTokens.Timer
 
@@ -32,10 +37,16 @@ struct TimerTabView: View {
 
             ScrollView {
                 layout {
-                    VStack(spacing: DesignTokens.Spacing.lg) {
+                    // 三环的画面四周已有留白
+                    VStack(spacing: face == .ring ? DesignTokens.Spacing.lg : DesignTokens.Spacing.xs) {
                         statusLabel
-                        TimerRingView(diameter: diameter)
-                            .frame(width: diameter, height: diameter)
+                        switch face {
+                        case .ring:
+                            TimerRingView(diameter: diameter)
+                                .frame(width: diameter, height: diameter)
+                        case .gimbal:
+                            GimbalTimerView(store: store, side: diameter) { gimbalFailed = true }
+                        }
                     }
 
                     VStack(spacing: DesignTokens.Spacing.xl) {
@@ -49,6 +60,8 @@ struct TimerTabView: View {
             }
         }
         .background { backgroundView }
+        // 重新选一次就再试
+        .onChange(of: settings.timerFace) { gimbalFailed = false }
         #if os(macOS)
         // 空格开始 / 暂停：放在计时页而不是菜单快捷键，避免设置窗口的文本框里打不出空格
         .focusable()
@@ -62,23 +75,34 @@ struct TimerTabView: View {
         #endif
     }
 
-    /// 排列方式与圆环直径
+    /// 计时界面大小的上下限和占可用空间的比例
+    private var faceLimits: (min: CGFloat, max: CGFloat, portraitWidth: CGFloat, portraitHeight: CGFloat, landscapeHeight: CGFloat) {
+        typealias Gimbal = DesignTokens.Gimbal.Display
+        return switch face {
+        case .ring: (Tokens.ringMinDiameter, Tokens.ringMaxDiameter, Tokens.ringPortraitWidthFraction,
+                     Tokens.ringPortraitHeightFraction, Tokens.ringLandscapeHeightFraction)
+        case .gimbal: (Gimbal.minSide, Gimbal.maxSide, Gimbal.portraitWidthFraction, Gimbal.portraitHeightFraction, Gimbal.landscapeHeightFraction)
+        }
+    }
+
+    /// 排列方式与圆环直径（三环则是仪器边长）
     ///
     /// 横向空间充足时左右排列，窗口变窄时先缩小圆环，右侧一列始终放得下整排预设；
     /// 圆环缩到最小仍放不下时改为上下排列（窄窗口、竖屏）。横排时不截断预设，避免最后一个按钮只露出一小条。
     /// 预设多到整排超过 `sideColumnFullRowLimit` 时，右侧列只保证这个宽度，其余预设左右滑动查看。
     private func layoutMetrics(in size: CGSize) -> (sideBySide: Bool, diameter: CGFloat) {
+        let limits = faceLimits
         if size.width > size.height {
             let available = size.width - DesignTokens.Spacing.md * 2 - DesignTokens.Spacing.xxl
-            let ringCap = min(size.height * Tokens.ringLandscapeHeightFraction, Tokens.ringMaxDiameter)
+            let ringCap = min(size.height * limits.landscapeHeight, limits.max)
             let column = max(min(presetRowWidth, Tokens.sideColumnFullRowLimit), Tokens.sideColumnMinWidth)
-            let diameter = max(min(ringCap, available - column), min(ringCap, Tokens.ringMinDiameter))
+            let diameter = max(min(ringCap, available - column), min(ringCap, limits.min))
             if available - diameter >= column {
                 return (true, diameter)
             }
         }
-        let fitted = min(size.width * Tokens.ringPortraitWidthFraction, size.height * Tokens.ringPortraitHeightFraction)
-        return (false, min(max(fitted, Tokens.ringMinDiameter), Tokens.ringMaxDiameter))
+        let fitted = min(size.width * limits.portraitWidth, size.height * limits.portraitHeight)
+        return (false, min(max(fitted, limits.min), limits.max))
     }
 
     // MARK: - 子视图
