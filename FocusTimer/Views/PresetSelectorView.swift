@@ -38,7 +38,6 @@ struct PresetSelectorView: View {
             Text(selectedPreset.detailedDescription)
                 .font(AppFont.detail)
                 .foregroundStyle(.secondary)
-                .fixedSize()
         }
     }
 
@@ -50,6 +49,7 @@ struct PresetSelectorView: View {
                 HStack(alignment: .firstTextBaseline, spacing: DesignTokens.Spacing.xs) {
                     header
                     selectedDescription
+                        .fixedSize()
                     AutoLoopToggle()
                         .padding(.leading, DesignTokens.Spacing.sm)
                         .fixedSize()
@@ -60,6 +60,13 @@ struct PresetSelectorView: View {
                         AutoLoopToggle()
                             .fixedSize()
                     }
+                    selectedDescription
+                        .fixedSize()
+                }
+                // 特大字号：逐行排，说明可以换行，免得把整页撑得比屏幕宽
+                VStack(alignment: .leading, spacing: DesignTokens.Spacing.xxs) {
+                    header
+                    AutoLoopToggle()
                     selectedDescription
                 }
             }
