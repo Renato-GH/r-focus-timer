@@ -45,6 +45,8 @@ extension DesignTokens {
             static let toothFade = 0.30
             /// 预告色从 12 点向两边铺开
             static let reveal = 0.6
+            /// 启动展开结束前多久开始铺预告色
+            static let revealLead = 0.4
             /// 到点后先走完最后一格，满这个时长再滚回
             static let arriveHold = 1.0
             /// 绿珠滚回：系数 × √格数
@@ -117,12 +119,30 @@ extension DesignTokens {
 
         /// 显示
         nonisolated enum Display {
-            static let framesPerSecond = 60
+            static let framesPerSecond = 30
+            /// 计时页：竖屏时边长占可用宽、高的比例，横屏时占可用高的比例（下方还要放数字）
+            static let portraitWidthFraction: CGFloat = 0.8
+            static let portraitHeightFraction: CGFloat = 0.4
+            static let landscapeHeightFraction: CGFloat = 0.52
+            static let minSide: CGFloat = 150
+            static let maxSide: CGFloat = 380
+            /// 倒计时数字字号相对仪器边长的比例
+            static let digitsToSide: CGFloat = 0.2
+            /// 场景加载好后淡入
+            static let fadeIn: TimeInterval = 0.3
             /// 调试预览页
             static let previewSide: CGFloat = 480
             static let digits: CGFloat = 56
             static let clockInterval: TimeInterval = 0.25
             static let meterInterval: TimeInterval = 5
+        }
+
+        /// 加载时的占位图：颜色乘上这些系数，接近场景里的平均亮度
+        nonisolated enum Placeholder {
+            static let metal = 0.18
+            static let bead = 0.5
+            static let toothDark = 0.4
+            static let toothLight = 0.4
         }
 
         /// 镜头

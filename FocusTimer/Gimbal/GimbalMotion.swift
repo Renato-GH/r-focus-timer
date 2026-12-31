@@ -130,6 +130,9 @@ nonisolated enum GimbalMotion {
         angle - 360 * (reference / 360).rounded(.toNearestOrEven)
     }
 
+    /// 减去整圈，落在 -180 到 180 度
+    static func shortest(_ angle: Double) -> Double { near(angle, angle) }
+
     /// 相位（秒）→ 四个转角
     static func turns(_ phase: Double) -> Turns {
         Turns(wobble: 360 * phase / Tokens.outerPeriod, middle: 360 * phase / Tokens.middlePeriod,
@@ -142,18 +145,29 @@ nonisolated enum GimbalMotion {
     /// 启动展开：外、中、内依次打开，接到相位 phase 的姿态。
     /// 没在计时传 0，就是图标姿态；正在计时则 phase 随时间走，startPhase 是启动那一刻的相位
     static func unfold(_ t: Double, phase: Double = 0, startPhase: Double? = nil) -> GimbalPose {
-        let now = turns(phase), start = turns(startPhase ?? phase)
+        unfold(t, now: turns(phase), start: turns(startPhase ?? phase))
+    }
+
+    /// 展开时各环走的近路：以启动那一刻的角度为准去掉整圈
+    static func unfoldingTurns(_ now: Turns, start: Turns) -> Turns {
+        Turns(wobble: shortest(now.wobble),
+              middle: near(now.middle + Tokens.middleAngle, start.middle + Tokens.middleAngle) - Tokens.middleAngle,
+              inner: near(now.inner + Tokens.innerAngle, start.inner + Tokens.innerAngle) - Tokens.innerAngle,
+              gem: near(now.gem, start.gem))
+    }
+
+    static func unfold(_ t: Double, now: Turns, start: Turns) -> GimbalPose {
         func progress(_ part: (start: Double, duration: Double)) -> Double { ease((t - part.start) / part.duration) }
 
-        let end = running(phase).outer.columns.2
+        let end = pose(now).outer.columns.2, open = unfoldingTurns(now, start: start)
         let axis = cross(view, end)
         let full = asin(clamp(length(axis))) * 180 / .pi
         let inner = progress(Tokens.unfoldInner)
         return rings(
             normal: turn(normalize(axis), full * progress(Tokens.unfoldOuter), view),
-            middle: near(now.middle + Tokens.middleAngle, start.middle + Tokens.middleAngle) * progress(Tokens.unfoldMiddle),
-            inner: near(now.inner + Tokens.innerAngle, start.inner + Tokens.innerAngle) * inner,
-            gem: near(now.gem, start.gem) * inner
+            middle: (open.middle + Tokens.middleAngle) * progress(Tokens.unfoldMiddle),
+            inner: (open.inner + Tokens.innerAngle) * inner,
+            gem: open.gem * inner
         )
     }
 
@@ -167,7 +181,6 @@ nonisolated enum GimbalMotion {
             let u = x / Tokens.ramp
             return Tokens.ramp * (2 * u * u - u * u * u)
         }
-        let whole = max(1, (total / 60).rounded(.toNearestOrEven)) * 60
         let q: Double
         if e < Tokens.ramp {
             q = catchUp(max(0, e))
@@ -176,7 +189,22 @@ nonisolated enum GimbalMotion {
         } else {
             q = e
         }
-        return q * whole / total
+        return q * wholeMinutes(total) / total
+    }
+
+    /// 时长取整到分钟（至少 1 分钟），三环按它走满整圈
+    private static func wholeMinutes(_ total: Double) -> Double { max(1, (total / 60).rounded(.toNearestOrEven)) * 60 }
+
+    /// 相位此刻走得多快（和真实时间之比）
+    static func speed(elapsed e: Double, total: Double) -> Double {
+        guard total > 0 else { return 0 }
+        let u = clamp(min(e, total - e) / Tokens.ramp)
+        return (4 * u - 3 * u * u) * wholeMinutes(total) / total
+    }
+
+    /// 在 e 秒按下暂停，滑行后停在的相位
+    static func resting(elapsed e: Double, total: Double) -> Double {
+        phase(elapsed: e, total: total) + speed(elapsed: e, total: total) * Tokens.coast / 2
     }
 
     /// 暂停后 since 秒的已走时间：滑行一小段后停住
@@ -198,8 +226,10 @@ nonisolated enum GimbalMotion {
         return pose(turns(phase).combined(turns(next)) { near($0, $0) * k + $1 })
     }
 
-    static func settleDuration(from phase: Double) -> Double {
-        let farthest = turns(phase).values.map { abs(near($0, $0)) }.max() ?? 0
+    static func settleDuration(from phase: Double) -> Double { settleDuration(of: turns(phase)) }
+
+    static func settleDuration(of turns: Turns) -> Double {
+        let farthest = turns.values.map { abs(shortest($0)) }.max() ?? 0
         return clamp(Tokens.settle.factor * farthest.squareRoot(), Tokens.settle.min, Tokens.settle.max)
     }
 
@@ -239,7 +269,7 @@ nonisolated enum GimbalMotion {
     /// 每轮 90 度，专注被跳过时终点也对
     static func roundBead(stage: Stage, completed: Int, minutes: Double, focus: Int, rest: Int) -> Double {
         let position = stage == .focus ? minutes : minutes - Double(rest)
-        return 90 * Double(completed) + 90 * position / Double(focus + rest)
+        return 90 * Double(completed) + 90 * position / Double(max(1, focus + rest))
     }
 
     // MARK: - 齿

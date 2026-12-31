@@ -28,7 +28,28 @@ nonisolated struct GimbalFrame: Equatable, Sendable {
     var secondBead: Double
     /// 珍珠顺时针度数
     var roundBead: Double
+    /// 绿珠、紫珠、珍珠的不透明度；只有减弱动态效果时才小于 1
+    var beadOpacity = SIMD3<Double>(repeating: 1)
     var teeth: [GimbalToothBlend]
+
+    /// 位置变化用淡入淡出：前一半在旧位置淡出，后一半在新位置淡入。
+    /// 和变色一样往回看，找到最近一次变化
+    static func fades(at t: Double, values: (Double) -> [Double]) -> [(value: Double, opacity: Double)] {
+        let fade = DesignTokens.Gimbal.Motion.toothFade, samples = 12
+        let current = values(t)
+        var result = current.map { (value: $0, opacity: 1.0) }
+        var pending = Set(current.indices)
+        for k in 1...samples {
+            guard !pending.isEmpty else { break }
+            let past = values(t - fade * Double(k) / Double(samples))
+            for i in pending where past[i] != current[i] {
+                let progress = (Double(k) - 0.5) / Double(samples)
+                result[i] = progress < 0.5 ? (past[i], 1 - 2 * progress) : (current[i], 2 * progress - 1)
+                pending.remove(i)
+            }
+        }
+        return result
+    }
 
     /// 变色也由时刻算出：往回看一个变色时长，找到最近一次变化
     static func blends(at t: Double, teeth: (Double) -> [GimbalTooth]) -> [GimbalToothBlend] {
