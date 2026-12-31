@@ -234,6 +234,16 @@ nonisolated struct GimbalStoryTests {
         }
     }
 
+    /// 压暗、复原蓝齿时亮度不会先掉到全黑；换颜色的仍先暗后亮
+    @Test func dimmingBlankTeethNeverGoesBlack() {
+        for progress in stride(from: 0.0, through: 1, by: 0.05) {
+            let dimming = GimbalToothBlend(from: .blank, to: .blankDimmed, progress: progress).weights
+            #expect(abs(dimming.from + dimming.to - 1) < 1e-12)
+        }
+        let recolor = GimbalToothBlend(from: .blank, to: .focusPlanned, progress: 0.5).weights
+        #expect(recolor.from == 0 && recolor.to == 0)
+    }
+
     // MARK: - 减弱动态效果
 
     @Test func reducedMotionOnlyFadesBeadsAndTeeth() {

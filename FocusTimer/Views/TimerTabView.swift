@@ -101,7 +101,11 @@ struct TimerTabView: View {
                 return (true, diameter)
             }
         }
-        let fitted = min(size.width * limits.portraitWidth, size.height * limits.portraitHeight)
+        var fitted = min(size.width * limits.portraitWidth, size.height * limits.portraitHeight)
+        if face == .gimbal {
+            typealias Gimbal = DesignTokens.Gimbal.Display
+            fitted = min(fitted, (size.height - Gimbal.portraitReservedHeight) / Gimbal.heightToSide)
+        }
         return (false, min(max(fitted, limits.min), limits.max))
     }
 

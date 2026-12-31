@@ -123,11 +123,15 @@ extension DesignTokens {
             /// 计时页：竖屏时边长占可用宽、高的比例，横屏时占可用高的比例（下方还要放数字）
             static let portraitWidthFraction: CGFloat = 0.8
             static let portraitHeightFraction: CGFloat = 0.4
+            /// 竖屏时阶段标签、控制按钮、预设和间距占掉的高度；窗口矮时仪器让位，一屏放得下
+            static let portraitReservedHeight: CGFloat = 350
             static let landscapeHeightFraction: CGFloat = 0.52
             static let minSide: CGFloat = 150
             static let maxSide: CGFloat = 380
             /// 倒计时数字字号相对仪器边长的比例
             static let digitsToSide: CGFloat = 0.2
+            /// 仪器加上数字那一行，总高是边长的多少倍
+            static let heightToSide: CGFloat = 1.24
             /// 场景加载好后淡入
             static let fadeIn: TimeInterval = 0.3
             /// 调试预览页

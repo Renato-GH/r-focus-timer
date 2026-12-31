@@ -5,6 +5,8 @@
 //  按启动参数自动操作计时器，检查界面用，只在 Debug 构建里有。
 //
 //  -TimerScript "1:start 6:pause 8:resume 12:reset"   启动后第几秒做什么，动作见 perform
+//  （frame0,100,360,520 改主窗口的位置和大小，gimbal / ring、light / dark 改设置，
+//  timer / statistics 切标签页，settings 开设置窗口）
 //  -TimerPlan 75/20                                    加一个「专注 75 秒、休息 20 秒」的预设并选中
 //  -TimerRounds 2                                      当天已完成 2 次专注
 //
@@ -14,6 +16,9 @@
 #if DEBUG
 import Foundation
 import SwiftData
+#if os(macOS)
+import AppKit
+#endif
 
 @MainActor
 enum TimerScript {
@@ -59,18 +64,40 @@ enum TimerScript {
         case "reset": store.send(.reset)
         case "skip": store.send(.skip)
         case "timer": AppRouter.shared.selectedTab = .timer
+        case "settings": openSettings()
         case "statistics": AppRouter.shared.selectedTab = .statistics
         default:
             // preset2：选第 3 个预设
             if action.hasPrefix("preset"), let index = Int(action.dropFirst("preset".count)) {
                 let presets = (try? Persistence.shared.container.mainContext.fetch(FetchDescriptor<TimerPreset>(sortBy: [SortDescriptor(\.order)]))) ?? []
                 if presets.indices.contains(index) { store.send(.select(presets[index].sessionConfig)) }
+            } else if action.hasPrefix("frame") {
+                resizeWindow(action.dropFirst("frame".count).split(separator: ",").compactMap { Double($0) })
             } else if let face = TimerFace(rawValue: action) {
                 settings.timerFace = face
             } else if let theme = AppTheme(rawValue: action) {
                 settings.theme = theme
             }
         }
+    }
+
+    /// frame0,100,360,520：主窗口的左、下、宽、高
+    private static func resizeWindow(_ values: [Double]) {
+        #if os(macOS)
+        guard values.count == 4, let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else { return }
+        window.setFrame(NSRect(x: values[0], y: values[1], width: values[2], height: values[3]), display: true)
+        // 被别的窗口完全挡住时三环不画
+        window.orderFrontRegardless()
+        #endif
+    }
+
+    /// 等于按 ⌘,
+    private static func openSettings() {
+        #if os(macOS)
+        for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
+            if let index = menu.items.firstIndex(where: { $0.keyEquivalent == "," }) { return menu.performActionForItem(at: index) }
+        }
+        #endif
     }
 }
 #endif

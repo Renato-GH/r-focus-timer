@@ -112,6 +112,8 @@ final class GimbalSurface: NSObject {
     func tearDown() {
         stop()
         loading?.cancel()
+        renderer?.retire()
+        renderer = nil
     }
 
     /// CADisplayLink 会强引用目标，必须主动断开
@@ -126,10 +128,15 @@ final class GimbalSurface: NSObject {
         loading = Task { [weak self] in
             do {
                 let started = CACurrentMediaTime()
+                #if DEBUG
+                // -GimbalFails YES：检查加载失败时能不能退回圆环
+                if UserDefaults.standard.bool(forKey: "GimbalFails") { throw CocoaError(.featureUnsupported) }
+                #endif
                 let renderer = try await GimbalRenderer(palette: palette, teeth: teeth)
                 Logger.focusTimer("gimbal").info("Gimbal scene ready in \(CACurrentMediaTime() - started, format: .fixed(precision: 2)) s")
                 // 加载期间外观可能又变了，只认最后一次
                 guard let self, !Task.isCancelled, self.palette == palette else { return }
+                self.renderer?.retire()
                 self.renderer = renderer
                 lastFrame = nil
                 refreshLink()

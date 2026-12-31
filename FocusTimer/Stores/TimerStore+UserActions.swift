@@ -46,6 +46,10 @@ extension TimerStore {
 
     /// 尚未决定时请求通知权限；刚获得授权时，授权状态变化经设置观察重排提醒链
     private func requestAlertPermissionIfUndetermined() {
+        #if DEBUG
+        // 按脚本检查界面时不弹授权框
+        guard !TimerScript.isRequested else { return }
+        #endif
         Task {
             await NotificationService.shared.requestAuthorizationIfUndetermined()
         }

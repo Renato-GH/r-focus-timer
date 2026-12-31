@@ -15,9 +15,11 @@ nonisolated struct GimbalToothBlend: Equatable, Sendable {
 
     static func steady(_ tooth: GimbalTooth) -> GimbalToothBlend { .init(from: tooth, to: tooth, progress: 1) }
 
-    /// 两种颜色的权重：前一半旧色暗下去，后一半新色亮起来
+    /// 两种颜色的权重：前一半旧色暗下去，后一半新色亮起来。
+    /// 蓝齿压暗和复原时几十根一起变，直接过渡，免得整圈闪一下黑
     var weights: (from: Double, to: Double) {
-        (GimbalMotion.clamp(1 - 2 * progress), GimbalMotion.clamp(2 * progress - 1))
+        if [from, to].allSatisfy({ $0 == .blank || $0 == .blankDimmed }) { return (1 - progress, progress) }
+        return (GimbalMotion.clamp(1 - 2 * progress), GimbalMotion.clamp(2 * progress - 1))
     }
 }
 

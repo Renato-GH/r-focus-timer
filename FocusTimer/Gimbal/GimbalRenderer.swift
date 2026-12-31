@@ -38,4 +38,16 @@ final class GimbalRenderer {
         try renderer.updateAndRender(deltaTime: deltaTime, cameraOutput: output,
                                      whenScheduled: { _ in onScheduled?() }, onComplete: { _ in onComplete?() })
     }
+
+    /// 丢掉之前调用。RealityKit 要到内容拆下后的下一次更新才真正回收，所以先拆空，再空画一小张。
+    /// 引擎自己占的内存（约 180 MB，与场景无关）没有公开接口能释放，要到退出 App 才归还
+    func retire() {
+        for child in Array(scene.root.children) where child !== scene.camera { child.removeFromParent() }
+        let blank = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Self.pixelFormat, width: 1, height: 1, mipmapped: false)
+        blank.usage = .renderTarget
+        guard let texture = MTLCreateSystemDefaultDevice()?.makeTexture(descriptor: blank),
+              let output = try? RealityRenderer.CameraOutput(.singleProjection(colorTexture: texture)) else { return }
+        // 画完之前不能放掉引擎
+        try? renderer.updateAndRender(deltaTime: 0, cameraOutput: output, onComplete: { _ in Task { @MainActor in _ = self } })
+    }
 }
