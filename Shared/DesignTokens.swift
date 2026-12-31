@@ -123,8 +123,6 @@ enum DesignTokens {
         static let rowButtonSize: CGFloat = 36
         /// 编辑预设时，分、秒数字框的宽度
         static let durationFieldWidth: CGFloat = 48
-        /// 用鼠标点进数字框时，隔多久看一次鼠标松开没有
-        static let mouseUpPoll: Duration = .milliseconds(20)
     }
 
     /// 统计页

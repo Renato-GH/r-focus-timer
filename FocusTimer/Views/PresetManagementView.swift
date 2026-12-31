@@ -346,6 +346,17 @@ private struct DurationInput: View {
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.small))
                 #else
                 .textFieldStyle(.roundedBorder)
+                // 点进来时先由这一层接住，再把焦点给输入框，和按 Tab 进来一样会全选；
+                // 直接点到输入框的话，松开鼠标时系统会把光标放到点击处，冲掉全选
+                .overlay {
+                    if focusedField.wrappedValue != field {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .pointerStyle(.horizontalText)
+                            .gesture(DragGesture(minimumDistance: 0).onChanged { _ in focusedField.wrappedValue = field })
+                            .accessibilityHidden(true)
+                    }
+                }
                 #endif
                 .onChange(of: entry.text) { entry.keepDigits() }
                 .onChange(of: focusedField.wrappedValue) { _, new in
@@ -372,14 +383,6 @@ private struct DurationInput: View {
     /// 等输入框换上新文字再选，否则选中的范围会丢
     private func selectAll() {
         Task {
-            #if os(macOS)
-            // 用鼠标点进来时，松开的那一刻系统会把光标放到点击处，等它放完再选
-            if NSEvent.pressedMouseButtons != 0 {
-                repeat { try? await Task.sleep(for: DesignTokens.Preset.mouseUpPoll) } while NSEvent.pressedMouseButtons != 0
-                try? await Task.sleep(for: DesignTokens.Preset.mouseUpPoll)
-            }
-            guard focusedField.wrappedValue == field else { return }
-            #endif
             selection = TextSelection(range: entry.text.startIndex..<entry.text.endIndex)
         }
     }
