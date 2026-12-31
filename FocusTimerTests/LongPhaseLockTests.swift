@@ -10,7 +10,7 @@ import Foundation
 import Testing
 @testable import FocusTimer
 
-struct LongPhaseLockTests {
+nonisolated struct LongPhaseLockTests {
     private struct Sample: Decodable {
         /// 第几段、是否减弱动态效果、第几帧
         let s: Int, r: Bool, i: Int
@@ -63,7 +63,7 @@ struct LongPhaseLockTests {
         #expect(state == .idle(phase: .work, config: config) && records == 4)
     }
 
-    @Test func wholeMinuteAlertsReadTheSame() {
+    @MainActor @Test func wholeMinuteAlertsReadTheSame() {
         for minutes in [1, 5, 25] {
             let spec = AlertSpec(identifier: "", fireDate: .now, endingPhase: .work, nextPhaseAutoStarts: true, nextPhaseSeconds: minutes * 60, presetName: "")
             #expect(NotificationService.body(for: spec) == String(localized: "Focus session complete! Your \(minutes)-minute break has started."))

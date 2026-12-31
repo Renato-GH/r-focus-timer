@@ -127,12 +127,12 @@
         }
       }
     },
-    "%@ · %lld min" : {
+    "%@ · %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$lld 分钟"
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -282,6 +282,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 分钟"
+          }
+        }
+      }
+    },
+    "%lld sec" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 秒"
           }
         }
       }
@@ -490,6 +500,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "休息结束"
+          }
+        }
+      }
+    },
+    "Break’s over. Your %@ focus session has started." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息结束，%@专注已自动开始。"
           }
         }
       }
@@ -820,6 +840,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成一次专注！打开 App 开始休息吧。"
+          }
+        }
+      }
+    },
+    "Focus session complete! Your %@ break has started." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成一次专注！%@休息已自动开始。"
           }
         }
       }

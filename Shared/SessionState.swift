@@ -30,6 +30,16 @@ nonisolated struct SessionConfig: Codable, Hashable, Sendable {
         max(1, phase == .work ? workSeconds : restSeconds)
     }
 
+    /// 不足这么多秒算短阶段：专注不写记录，时间按秒显示，三环不凑整圈
+    static let shortPhaseLimit = 60
+
+    func isShort(_ phase: Phase) -> Bool {
+        seconds(for: phase) < Self.shortPhaseLimit
+    }
+
+    /// 专注是否写进记录
+    var recordsFocus: Bool { !isShort(.work) }
+
     /// 没有任何预设时使用的配置
     static let fallback = SessionConfig(
         presetID: nil,

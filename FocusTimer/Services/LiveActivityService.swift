@@ -144,10 +144,9 @@ final class LiveActivityService: LiveActivityDriving {
 
     /// 预约的下一阶段出现时的提醒：用静音文件，声音只留阶段结束通知那一次（真机反馈：否则同时响两次）
     nonisolated private static func alertConfiguration(for display: TimerDisplay) -> AlertConfiguration {
-        let minutes = max(1, display.plannedSeconds / 60)
-        return AlertConfiguration(
+        AlertConfiguration(
             title: "\(display.phase.displayName) started",
-            body: "\(display.presetName) · \(minutes) min",
+            body: "\(display.presetName) · \(DurationText.planned(display.plannedSeconds))",
             sound: .named(SoundService.silentFileName)
         )
     }

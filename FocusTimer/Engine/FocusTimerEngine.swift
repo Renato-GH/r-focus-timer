@@ -35,8 +35,10 @@ nonisolated enum AlertStyle: String, Codable, Sendable, CaseIterable {
 
 /// 引擎需要的设置（值类型，由调用方传入）
 nonisolated struct EngineSettings: Equatable, Sendable {
-    /// 无人交互时最多连续完成的番茄数
-    static let defaultMaxUnattendedCycles = 4
+    /// 无人交互时至少连续完成的轮数
+    static let defaultUnattendedCycles = 4
+    /// 一轮很短时，无人交互至少循环这么多秒
+    static let defaultUnattendedSeconds = 600
     /// 前台到点后多少秒内仍播放完成音（超过视为从后台恢复，只对账不出声）
     static let defaultForegroundCueTolerance: TimeInterval = 5
 
@@ -45,8 +47,15 @@ nonisolated struct EngineSettings: Equatable, Sendable {
     var alertStyle: AlertStyle = .notification
     /// 「启用通知」：关闭时不排任何到点提醒
     var alertsEnabled: Bool = true
-    var maxUnattendedCycles: Int = defaultMaxUnattendedCycles
+    var unattendedCycles: Int = defaultUnattendedCycles
+    var unattendedSeconds: Int = defaultUnattendedSeconds
     var foregroundCueTolerance: TimeInterval = defaultForegroundCueTolerance
+
+    /// 无人交互时最多连续几轮：满了规定的轮数还不够时长，就继续到够时长的那一轮结束
+    func unattendedCycleLimit(for config: SessionConfig) -> Int {
+        let round = config.seconds(for: .work) + config.seconds(for: .rest)
+        return max(1, unattendedCycles, (unattendedSeconds + round - 1) / round)
+    }
 
     /// 自动循环是否可用：AlarmKit 模式下由用户点闹钟上的「开始下一阶段」推进，不做无人值守循环
     var autoLoopAvailable: Bool {
@@ -121,6 +130,8 @@ nonisolated enum Effect: Equatable, Sendable {
     case record(FocusRecordDraft)
     /// 用这条提醒链替换已排的全部阶段提醒
     case scheduleAlerts([AlertSpec])
+    /// 自动循环的阶段太多，一次排不完：只补上这条链里还没排的，已排的不动
+    case topUpAlerts([AlertSpec])
     case cancelAlerts
     case play(SoundCue)
     case haptic(HapticCue)
@@ -131,6 +142,12 @@ nonisolated enum Effect: Equatable, Sendable {
 // MARK: - 引擎
 
 nonisolated enum FocusTimerEngine {
+    /// 提醒链和展示时间线最多往后推演几段。
+    /// iOS 待发送的本地通知最多 64 个，超出的系统会丢掉；时间线每次状态变化都要写盘
+    static let maxPlannedPhases = 56
+    /// 排不下整个循环时，每过几轮补一次提醒
+    static let topUpInterval = 4
+
     static func reduce(
         _ state: ActiveSession,
         _ event: TimerEvent,
@@ -152,7 +169,9 @@ nonisolated enum FocusTimerEngine {
 
         switch event {
         case .reconcile, .tick:
-            break
+            if needsTopUp(from: state, to: session, settings: settings) {
+                effects.append(.topUpAlerts(alertChain(from: session, settings: settings)))
+            }
 
         case .start, .resume:
             switch session {
@@ -240,9 +259,9 @@ nonisolated enum FocusTimerEngine {
         return (session, effects)
     }
 
-    /// 从运行中的状态推演出整条提醒链：当前阶段结束 +（自动循环时）后续各阶段结束
+    /// 从运行中的状态推演出提醒链：当前阶段结束 +（自动循环时）后续各阶段结束，最多 maxPlannedPhases 条
     static func alertChain(from state: ActiveSession, settings: EngineSettings) -> [AlertSpec] {
-        let states = projection(from: state, settings: settings)
+        let states = projection(from: state, settings: settings).prefix(maxPlannedPhases + 1)
         return zip(states, states.dropFirst()).compactMap { current, next in
             guard case .running(let phase, let config, _, let endDate, _, _) = current else { return nil }
             return AlertSpec(
@@ -256,13 +275,14 @@ nonisolated enum FocusTimerEngine {
         }
     }
 
-    /// 展示时间线：当前状态 +（自动循环时）后续各阶段，直到停在非运行状态
+    /// 展示时间线：当前状态 +（自动循环时）后续各阶段，直到停在非运行状态。
+    /// 段数太多时省掉中间的，最后那次停下来始终保留
     ///
     /// 小组件按 validFrom 排时间线，实时活动据此预约下一阶段；state 应是已对账的状态。
     static func timeline(from state: ActiveSession, now: Date, settings: EngineSettings) -> [TimerDisplay] {
         let states = projection(from: state, settings: settings)
         var displays = [TimerDisplay(session: state, at: now)]
-        for (current, next) in zip(states, states.dropFirst()) {
+        for (current, next) in zip(states, states.dropFirst()) where displays.count <= maxPlannedPhases || !next.isRunning {
             guard let endDate = current.endDate else { break }
             displays.append(TimerDisplay(session: next, at: endDate))
         }
@@ -276,11 +296,21 @@ nonisolated enum FocusTimerEngine {
         settings.alertsEnabled ? .scheduleAlerts(alertChain(from: session, settings: settings)) : .cancelAlerts
     }
 
-    /// 按自动循环往后推演：state 及其后各阶段，停在非运行状态，或推进满 maxUnattendedCycles 个番茄
-    ///（每个番茄含工作 + 休息两段）。提醒链与展示时间线共用，二者的上限与推演规则保持一致
+    /// 整个循环排不完，又过了 topUpInterval 轮
+    private static func needsTopUp(from old: ActiveSession, to new: ActiveSession, settings: EngineSettings) -> Bool {
+        guard settings.alertsEnabled, settings.autoAdvance,
+              case .running(_, let config, _, _, _, let cycles) = new,
+              case .running(_, _, _, _, _, let before) = old,
+              // 从休息开始时会多一段
+              settings.unattendedCycleLimit(for: config) * 2 >= maxPlannedPhases else { return false }
+        return cycles / topUpInterval > before / topUpInterval
+    }
+
+    /// 按自动循环往后推演：state 及其后各阶段，停在非运行状态，或推进满 unattendedCycleLimit 轮
+    ///（每轮含专注 + 休息两段）。提醒链与展示时间线共用，推演规则保持一致
     private static func projection(from state: ActiveSession, settings: EngineSettings) -> [ActiveSession] {
         var states = [state]
-        let limit = max(1, settings.maxUnattendedCycles) * 2 + 1
+        let limit = settings.unattendedCycleLimit(for: state.config) * 2 + 1
         while let last = states.last, last.isRunning, states.count <= limit {
             states.append(phaseEnded(last, settings: settings).state)
         }
@@ -319,19 +349,21 @@ nonisolated enum FocusTimerEngine {
         var record: FocusRecordDraft?
         var completedCycles = cycles
         if phase == .work {
-            let planned = config.seconds(for: .work)
-            record = FocusRecordDraft(
-                phase: .work, outcome: .completed,
-                startDate: phaseStart, endDate: endDate,
-                plannedSeconds: planned, actualSeconds: planned,
-                pauseCount: pauseCount, presetName: config.presetName
-            )
+            if config.recordsFocus {
+                let planned = config.seconds(for: .work)
+                record = FocusRecordDraft(
+                    phase: .work, outcome: .completed,
+                    startDate: phaseStart, endDate: endDate,
+                    plannedSeconds: planned, actualSeconds: planned,
+                    pauseCount: pauseCount, presetName: config.presetName
+                )
+            }
             completedCycles += 1
         }
 
         let nextPhase = phase.next
-        // 达到无人值守上限后，最后一段休息照常进行，但不再自动开始新的番茄
-        let reachedLimit = nextPhase == .work && completedCycles >= settings.maxUnattendedCycles
+        // 达到无人值守上限后，最后一段休息照常进行，但不再自动开始新的专注
+        let reachedLimit = nextPhase == .work && completedCycles >= settings.unattendedCycleLimit(for: config)
         if settings.autoAdvance && !reachedLimit {
             let next = ActiveSession.running(
                 phase: nextPhase, config: config,
@@ -344,8 +376,9 @@ nonisolated enum FocusTimerEngine {
         return (.idle(phase: nextPhase, config: config), record)
     }
 
-    /// 跳过工作阶段时的放弃记录（没有实际运行时长则不记）
+    /// 跳过工作阶段时的放弃记录（没有实际运行时长、或计划不足 1 分钟则不记）
     private static func abandonedDraft(for state: ActiveSession, now: Date) -> FocusRecordDraft? {
+        guard state.config.recordsFocus else { return nil }
         let phaseStart: Date
         let pauseCount: Int
         switch state {

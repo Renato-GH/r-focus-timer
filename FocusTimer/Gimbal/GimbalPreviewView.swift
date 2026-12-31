@@ -259,6 +259,7 @@ final class GimbalPreviewModel {
 
     private final class Silent: AlertScheduling, FeedbackPlaying, FocusRecording {
         func replace(with specs: [AlertSpec], style: AlertStyle) {}
+        func topUp(with specs: [AlertSpec]) {}
         func cancelAll() {}
         func stopAlarm(id: String) {}
         func play(_ cue: SoundCue) {}

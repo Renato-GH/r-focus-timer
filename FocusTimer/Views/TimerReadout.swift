@@ -13,7 +13,10 @@ struct TimerDigits: View {
     let date: Date
     let fontSize: CGFloat
 
-    private let settings = AppSettingsManager.shared
+    /// 不足 1 分钟的阶段始终显示秒数，否则会一直停在「1」
+    private var showsSeconds: Bool {
+        AppSettingsManager.shared.showSeconds || session.config.isShort(session.phase)
+    }
 
     var body: some View {
         timeText
@@ -28,9 +31,9 @@ struct TimerDigits: View {
     @ViewBuilder
     private var timeText: some View {
         let remaining = session.remaining(at: date)
-        if settings.showSeconds, let endDate = session.endDate, endDate > date {
+        if showsSeconds, let endDate = session.endDate, endDate > date {
             Text(timerInterval: date...endDate, countsDown: true, showsHours: false)
-        } else if settings.showSeconds {
+        } else if showsSeconds {
             // 与系统倒计时的格式一致（分钟不补零），开始 / 暂停时不跳变
             Text(TimerDisplay.remainingText(remaining))
         } else {
@@ -62,10 +65,10 @@ extension View {
 }
 
 extension ActiveSession {
-    /// 旁白读出的剩余时间，如「12 分 30 秒，已暂停」
+    /// 旁白读出的剩余时间，如「12 分 30 秒，已暂停」「8 秒」
     fileprivate func accessibilityValue(at date: Date) -> String {
         let seconds = Int(remaining(at: date).rounded(.up))
-        let value = String(localized: "\(seconds / 60) min \(seconds % 60) sec")
+        let value = DurationText.spoken(seconds)
         if isPaused {
             return String(localized: "\(value), paused")
         } else if isIdle {

@@ -22,7 +22,7 @@ extension TimerStore {
                 return String(localized: "Resuming \(session.phase.displayName)")
             case .idle:
                 send(.start)
-                return String(localized: "Starting \(session.phase.displayName), \(Self.minutesText(session.plannedSeconds))")
+                return String(localized: "Starting \(session.phase.displayName), \(Self.lengthText(session.plannedSeconds))")
             }
 
         case .resume:
@@ -48,9 +48,7 @@ extension TimerStore {
         }
     }
 
-    private static func minutesText(_ seconds: Int) -> String {
-        seconds % 60 == 0
-            ? String(localized: "\(seconds / 60) minutes")
-            : String(localized: "\(seconds / 60) min \(seconds % 60) sec")
+    private static func lengthText(_ seconds: Int) -> String {
+        seconds % 60 == 0 ? String(localized: "\(seconds / 60) minutes") : DurationText.spoken(seconds)
     }
 }

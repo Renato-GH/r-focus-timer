@@ -13,7 +13,7 @@ R-FocusTimer is a focus timer for iPhone and Mac: 25 minutes of focus, 5 minutes
 - Based on end times, so a session is still recorded if the app was closed or in the background when it finished
 - Five built-in presets (25+5 by default), plus custom presets with second-level precision that you can edit, delete and reorder
 - Two timer faces: a progress ring (default), or a 3D gimbal whose beads and teeth mark the seconds, minutes and daily rounds
-- Optional auto-loop that starts the next phase for you, stopping after 4 focus sessions without interaction
+- Optional auto-loop that starts the next phase for you, stopping after 4 rounds without interaction (short rounds keep going until 10 minutes have passed)
 - Ten completion sounds, using the same audio file for notifications and in-app playback
 
 **iPhone**

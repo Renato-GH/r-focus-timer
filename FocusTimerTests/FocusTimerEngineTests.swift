@@ -187,7 +187,7 @@ struct FocusTimerEngineTests {
         let (running, _) = reduce(idle, .start, at: 0, settings: looping)
         let (state, effects) = reduce(running, .reconcile, at: 10 * 3600, settings: looping)
 
-        #expect(records(effects).count == EngineSettings.defaultMaxUnattendedCycles)
+        #expect(records(effects).count == EngineSettings.defaultUnattendedCycles)
         // 第 4 个番茄后的休息照常进行，结束后停在空闲的工作阶段
         #expect(state == .idle(phase: .work, config: config))
     }
@@ -227,7 +227,7 @@ struct FocusTimerEngineTests {
     @Test func alertChainWithAutoLoopCoversUnattendedLimit() {
         let (_, effects) = reduce(idle, .start, at: 0, settings: looping)
         let chain = alertChains(effects).first ?? []
-        let cycles = EngineSettings.defaultMaxUnattendedCycles
+        let cycles = EngineSettings.defaultUnattendedCycles
 
         #expect(chain.count == cycles * 2)
         #expect(chain.map { $0.endingPhase } == Array(repeating: [Phase.work, .rest], count: cycles).flatMap { $0 })
@@ -245,7 +245,7 @@ struct FocusTimerEngineTests {
         let (running, _) = reduce(idle, .start, at: 0)
         let (state, effects) = reduce(running, .settingsChanged, at: 60, settings: looping)
         #expect(state == running)
-        #expect(alertChains(effects).first?.count == EngineSettings.defaultMaxUnattendedCycles * 2)
+        #expect(alertChains(effects).first?.count == EngineSettings.defaultUnattendedCycles * 2)
 
         let (_, idleEffects) = reduce(idle, .settingsChanged, at: 60, settings: looping)
         #expect(idleEffects.isEmpty)
@@ -307,7 +307,7 @@ struct FocusTimerEngineTests {
     @Test func timelineFollowsAutoLoopUpToUnattendedLimit() {
         let (running, _) = reduce(idle, .start, at: 0, settings: looping)
         let timeline = FocusTimerEngine.timeline(from: running, now: t0, settings: looping)
-        let limit = EngineSettings.defaultMaxUnattendedCycles
+        let limit = EngineSettings.defaultUnattendedCycles
         // 每个番茄工作 + 休息两段，最后停在空闲的工作阶段
         #expect(timeline.count == limit * 2 + 1)
         #expect(timeline.dropLast().allSatisfy { $0.isRunning })

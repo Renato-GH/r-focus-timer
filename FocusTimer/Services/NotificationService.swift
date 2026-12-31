@@ -110,13 +110,26 @@ final class NotificationService: NSObject {
         }
     }
 
+    /// 只添加还没排的提醒；几秒一段的循环会送达很多条，顺便清掉旧的，免得堆满通知中心
+    func topUp(_ specs: [AlertSpec], sound: UNNotificationSound?) async {
+        let pending = Set(await pendingPhaseAlerts())
+        await removeDeliveredPhaseAlerts()
+        await add(specs.filter { !pending.contains($0.identifier) }, sound: sound)
+    }
+
     /// 移除全部阶段提醒（待发送和已送达的都移除）
     func removePhaseAlerts() async {
-        let pending = await center.pendingNotificationRequests()
+        center.removePendingNotificationRequests(withIdentifiers: await pendingPhaseAlerts())
+        await removeDeliveredPhaseAlerts()
+    }
+
+    private func pendingPhaseAlerts() async -> [String] {
+        await center.pendingNotificationRequests()
             .map(\.identifier)
             .filter { $0.hasPrefix(AlertSpec.identifierPrefix) }
-        center.removePendingNotificationRequests(withIdentifiers: pending)
+    }
 
+    private func removeDeliveredPhaseAlerts() async {
         let delivered = await center.deliveredNotifications()
             .map(\.request.identifier)
             .filter { $0.hasPrefix(AlertSpec.identifierPrefix) }
@@ -138,12 +151,15 @@ final class NotificationService: NSObject {
     }
 
     static func body(for spec: AlertSpec) -> String {
-        let minutes = max(1, spec.nextPhaseSeconds / 60)
-        switch (spec.endingPhase, spec.nextPhaseAutoStarts) {
-        case (.work, true): return String(localized: "Focus session complete! Your \(minutes)-minute break has started.")
-        case (.work, false): return String(localized: "Focus session complete! Open the app to start your break.")
-        case (.rest, true): return String(localized: "Break’s over. Your \(minutes)-minute focus session has started.")
-        case (.rest, false): return String(localized: "Feeling rested? Open the app to start a new focus session.")
+        let minutes = spec.nextPhaseSeconds / 60, isWhole = spec.nextPhaseSeconds % 60 == 0
+        let length = DurationText.planned(spec.nextPhaseSeconds)
+        return switch (spec.endingPhase, spec.nextPhaseAutoStarts) {
+        case (.work, true) where isWhole: String(localized: "Focus session complete! Your \(minutes)-minute break has started.")
+        case (.work, true): String(localized: "Focus session complete! Your \(length) break has started.")
+        case (.work, false): String(localized: "Focus session complete! Open the app to start your break.")
+        case (.rest, true) where isWhole: String(localized: "Break’s over. Your \(minutes)-minute focus session has started.")
+        case (.rest, true): String(localized: "Break’s over. Your \(length) focus session has started.")
+        case (.rest, false): String(localized: "Feeling rested? Open the app to start a new focus session.")
         }
     }
 }

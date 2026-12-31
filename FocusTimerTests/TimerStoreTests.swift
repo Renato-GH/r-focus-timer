@@ -15,12 +15,14 @@ import Testing
 final class FakeAlerts: AlertScheduling {
     enum Call: Equatable {
         case replace([AlertSpec])
+        case topUp([AlertSpec])
         case cancel
         case stop(String)
     }
     var calls: [Call] = []
 
     func replace(with specs: [AlertSpec], style: AlertStyle) { calls.append(.replace(specs)) }
+    func topUp(with specs: [AlertSpec]) { calls.append(.topUp(specs)) }
     func cancelAll() { calls.append(.cancel) }
     func stopAlarm(id: String) { calls.append(.stop(id)) }
 }
@@ -346,7 +348,7 @@ struct TimerStoreTests {
         let timeline = snapshots.loadTimeline()
         #expect(live.syncs.last == timeline)
         #expect(timeline.first?.isRunning == true)
-        #expect(timeline.count == EngineSettings.defaultMaxUnattendedCycles * 2 + 1)
+        #expect(timeline.count == EngineSettings.defaultUnattendedCycles * 2 + 1)
         #expect(snapshots.display(at: t0.addingTimeInterval(1600))?.phase == .rest)
 
         clock.advance(60)

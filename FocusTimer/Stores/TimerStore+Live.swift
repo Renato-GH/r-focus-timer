@@ -76,9 +76,14 @@ extension TimerStore {
 final class AlertCenter: AlertScheduling {
     private let queue = SerialTaskQueue()
 
-    func replace(with specs: [AlertSpec], style: AlertStyle) {
+    /// 设置里选的通知声音
+    private var sound: UNNotificationSound? {
         let settings = AppSettingsManager.shared
-        let sound = settings.soundEnabled ? settings.soundType.notificationSound : nil
+        return settings.soundEnabled ? settings.soundType.notificationSound : nil
+    }
+
+    func replace(with specs: [AlertSpec], style: AlertStyle) {
+        let sound = sound
         queue.enqueue {
             await Self.removeAll()
             // 顺便刷新系统通知授权与声音设置（用户可能在系统设置里改过）
@@ -92,6 +97,11 @@ final class AlertCenter: AlertScheduling {
             #endif
             await NotificationService.shared.add(specs, sound: sound)
         }
+    }
+
+    func topUp(with specs: [AlertSpec]) {
+        let sound = sound
+        queue.enqueue { await NotificationService.shared.topUp(specs, sound: sound) }
     }
 
     func cancelAll() {

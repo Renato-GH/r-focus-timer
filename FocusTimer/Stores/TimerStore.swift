@@ -15,6 +15,8 @@ import Observation
 protocol AlertScheduling: AnyObject {
     /// 用新的提醒链替换已排的全部提醒（style 为实际生效的提醒方式）
     func replace(with specs: [AlertSpec], style: AlertStyle)
+    /// 补上还没排的提醒，已排的不动（只用于普通通知：闹钟模式不自动循环）
+    func topUp(with specs: [AlertSpec])
     func cancelAll()
     /// 停止正在响的 AlarmKit 闹钟
     func stopAlarm(id: String)
@@ -168,6 +170,8 @@ final class TimerStore {
                 recorder.insert(draft)
             case .scheduleAlerts(let specs):
                 alerts.replace(with: specs, style: settings.alertStyle)
+            case .topUpAlerts(let specs):
+                alerts.topUp(with: specs)
             case .cancelAlerts:
                 alerts.cancelAll()
             case .play(let cue):

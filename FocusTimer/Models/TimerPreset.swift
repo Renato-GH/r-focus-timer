@@ -47,14 +47,8 @@ extension TimerPreset {
         "\(focusDescription) · \(breakDescription)"
     }
 
-    var focusDescription: String { String(localized: "Focus \(Self.durationText(workSeconds))") }
-    var breakDescription: String { String(localized: "Break \(Self.durationText(restSeconds))") }
-
-    private static func durationText(_ seconds: Int) -> String {
-        seconds % 60 == 0
-            ? String(localized: "preset.minutes", defaultValue: "\(seconds / 60) min")
-            : String(localized: "\(seconds / 60) min \(seconds % 60, specifier: "%02lld") sec")
-    }
+    var focusDescription: String { String(localized: "Focus \(DurationText.planned(workSeconds))") }
+    var breakDescription: String { String(localized: "Break \(DurationText.planned(restSeconds))") }
 }
 
 // MARK: - 内置预设
