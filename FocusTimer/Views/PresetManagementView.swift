@@ -201,6 +201,11 @@ struct PresetEditorSheet: View {
                         .multilineTextAlignment(.trailing)
                 }
                 DurationRow(phase: .work, duration: $focus, focusedField: $focusedField)
+                if focus.total < SessionConfig.shortPhaseLimit {
+                    Text("Focus sessions shorter than 1 minute don’t count toward your statistics.")
+                        .font(AppFont.detail)
+                        .foregroundStyle(.secondary)
+                }
                 DurationRow(phase: .rest, duration: $rest, focusedField: $focusedField)
             }
             .formStyle(.grouped)

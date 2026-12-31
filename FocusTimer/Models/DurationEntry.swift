@@ -9,7 +9,7 @@ import Foundation
 
 /// 一个数字框
 nonisolated struct DurationEntry: Equatable, Sendable {
-    let range: ClosedRange<Int>
+    private(set) var range: ClosedRange<Int>
     /// 显示时补零到几位（秒是两位）
     let width: Int
     /// 已采用的值
@@ -56,6 +56,14 @@ nonisolated struct DurationEntry: Equatable, Sendable {
         text = committedText
     }
 
+    /// 换一个有效范围：值超出就取最近的，正在输入的文字不动
+    mutating func limit(to newRange: ClosedRange<Int>) {
+        let isTyping = text != committedText
+        range = newRange
+        value = min(max(value, range.lowerBound), range.upperBound)
+        if !isTyping { text = committedText }
+    }
+
     /// 先采用输入的值，再加一或减一；到头后从另一头接着走
     mutating func step(_ delta: Int) {
         commit()
@@ -65,18 +73,35 @@ nonisolated struct DurationEntry: Equatable, Sendable {
     }
 }
 
-/// 一个阶段的时长：分和秒互不影响
+/// 一个阶段的时长：分和秒互不影响，只是总共至少 1 秒
 nonisolated struct PhaseDuration: Equatable, Sendable {
     /// 专注最长 120 分 59 秒，休息最长 60 分 59 秒
     static let maxFocusMinutes = 120
     static let maxRestMinutes = 60
 
-    var minutes: DurationEntry
-    var seconds: DurationEntry
+    var minutes: DurationEntry {
+        didSet { if minutes.value != oldValue.value { limitSeconds() } }
+    }
+    var seconds: DurationEntry {
+        didSet { if seconds != oldValue { filledIn = false } }
+    }
+    /// 秒的 01 是因为分到了 0 才补上的，用户没碰过
+    private var filledIn = false
 
     init(_ phase: Phase, seconds total: Int) {
-        minutes = DurationEntry(total / 60, in: 1...(phase == .work ? Self.maxFocusMinutes : Self.maxRestMinutes))
+        minutes = DurationEntry(total / 60, in: 0...(phase == .work ? Self.maxFocusMinutes : Self.maxRestMinutes))
         seconds = DurationEntry(total % 60, in: 0...59, width: 2)
+        limitSeconds()
+    }
+
+    /// 分是 0 时秒至少是 1；分离开 0 以后，刚才补上的 01 还原成 00
+    private mutating func limitSeconds() {
+        let wasZero = seconds.value == 0, restores = filledIn && minutes.value > 0
+        var entry = seconds
+        entry.limit(to: minutes.value == 0 ? 1...59 : 0...59)
+        if restores { entry = DurationEntry(0, in: entry.range, width: entry.width) }
+        seconds = entry
+        filledIn = wasZero && minutes.value == 0
     }
 
     /// 已采用的总秒数

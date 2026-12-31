@@ -864,6 +864,16 @@
         }
       }
     },
+    "Focus sessions shorter than 1 minute don’t count toward your statistics." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不足 1 分钟的专注不计入统计"
+          }
+        }
+      }
+    },
     "Focusing" : {
       "localizations" : {
         "zh-Hans" : {

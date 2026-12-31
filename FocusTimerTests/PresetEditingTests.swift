@@ -13,9 +13,9 @@ import Testing
 struct PresetEditingTests {
     // MARK: - 数字框
 
-    @Test(arguments: [("45", 45), ("0", 1), ("121", 120), ("999999999999999999999999", 120), ("007", 7), ("４５", 45), ("3a0", 30), ("", 25), ("abc", 25)])
+    @Test(arguments: [("45", 45), ("0", 0), ("121", 120), ("999999999999999999999999", 120), ("007", 7), ("４５", 45), ("3a0", 30), ("", 25), ("abc", 25)])
     func typedMinutesAreCorrected(text: String, expected: Int) {
-        var entry = DurationEntry(25, in: 1...120)
+        var entry = DurationEntry(25, in: 0...120)
         entry.text = text
         entry.commit()
         #expect(entry.value == expected)
@@ -40,7 +40,7 @@ struct PresetEditingTests {
         #expect(DurationEntry.digits(in: "1分2５ -³一①") == "125")
     }
 
-    @Test(arguments: [(1...120, 1), (1...60, 1), (0...59, 2)])
+    @Test(arguments: [(0...120, 1), (0...60, 1), (0...59, 2), (1...59, 2)])
     func steppingWrapsAround(range: ClosedRange<Int>, width: Int) {
         var entry = DurationEntry(range.upperBound, in: range, width: width)
         entry.step(1)
@@ -71,7 +71,7 @@ struct PresetEditingTests {
         focus.seconds.step(-1)
         #expect(focus.minutes.value == 120 && focus.total == 7259)
         focus.minutes.step(1)
-        #expect(focus.total == 119)
+        #expect(focus.minutes.value == 0 && focus.total == 59)
         #expect(PhaseDuration(.rest, seconds: 3659).total == 3659)
         #expect(PhaseDuration(.rest, seconds: 3660).total == 3600)
     }
@@ -83,6 +83,49 @@ struct PresetEditingTests {
         #expect(rest.total == 300)
         rest.commit()
         #expect(rest.total == 510)
+    }
+
+    // MARK: - 不足 1 分钟
+
+    @Test func shortestDurationIsOneSecond() {
+        var rest = PhaseDuration(.rest, seconds: 120)
+        rest.minutes.step(-1)
+        rest.minutes.step(-1)
+        #expect(rest.total == 1 && rest.seconds.text == "01")
+        // 分是 0 时，秒在 1 到 59 之间循环
+        rest.seconds.step(-1)
+        #expect(rest.total == 59)
+        rest.seconds.step(1)
+        #expect(rest.total == 1)
+        rest.seconds.text = "0"
+        rest.commit()
+        #expect(rest.total == 1 && rest.seconds.text == "01")
+    }
+
+    /// 输入 0 分、00 秒；秒已经输入但还没采用时，以输入的为准
+    @Test(arguments: [("0", "00", 1), ("0", "4", 4), ("0", "0", 1), ("0", "", 1), ("0", "75", 59), ("2", "0", 120), ("", "30", 1530)])
+    func typedShortDurationsAreCorrected(minutes: String, seconds: String, expected: Int) {
+        var focus = PhaseDuration(.work, seconds: 1500)
+        focus.minutes.text = minutes
+        focus.seconds.text = seconds
+        focus.commit()
+        #expect(focus.total == expected)
+        #expect(focus.seconds.text == focus.seconds.committedText)
+    }
+
+    /// 分一路按过 0 再回到上限，秒还是 00；用户自己改过的秒不动
+    @Test func passingZeroMinutesKeepsTheSeconds() {
+        var focus = PhaseDuration(.work, seconds: 60)
+        focus.minutes.step(-1)
+        #expect(focus.total == 1)
+        focus.minutes.step(-1)
+        #expect(focus.total == 7200 && focus.seconds.text == "00")
+        focus.minutes.step(1)
+        focus.seconds.step(1)
+        focus.seconds.step(-1)
+        focus.minutes.step(1)
+        #expect(focus.total == 61)
+        #expect(PhaseDuration(.work, seconds: 4).total == 4)
     }
 
     // MARK: - 名称
