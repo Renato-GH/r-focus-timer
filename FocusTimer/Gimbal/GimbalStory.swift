@@ -27,6 +27,8 @@ nonisolated struct GimbalStory: Sendable {
         var pausedAt: Double?
         /// 继续之前停在的已走秒数
         var resumedFrom: Double?
+        /// 这一段从哪个转角开始转。不足 1 分钟的阶段到点时停在半路，下一段直接从那里接着转；其余都从图标姿态开始
+        var origin = Turns.zero
         var unfold: (start: Double, turns: Turns)?
         /// 预告色从 12 点铺开的起点
         var reveal: Double?
@@ -46,16 +48,44 @@ nonisolated struct GimbalStory: Sendable {
         let bead: BeadOffset
         /// 到点后先停住的截止时刻；重置、跳过时就是变化那一刻
         let holdUntil: Double
+        /// 减弱动态效果时停到什么时候：下一段很短就只够淡入，不和它的第 1 秒挤在一起
+        let stillUntil: Double
+        /// 那时三颗珠子停在的位置
+        var stillCells: [Double] = []
         var until: Double
     }
 
-    /// 一套预设的整分钟数
+    /// 一套预设在外齿上占几根
     private struct Plan: Equatable, Sendable {
         let focus: Int, rest: Int
+        /// 一根齿代表几秒：专注和休息都不足 1 分钟时是 1 秒，否则是 1 分钟
+        let unit: Int
+        /// 专注不写记录时，珍珠不往前走
+        let counts: Bool
+
         init(_ config: SessionConfig) {
-            focus = config.seconds(for: .work) / 60
-            rest = config.seconds(for: .rest) / 60
+            unit = config.isShort(.work) && config.isShort(.rest) ? 1 : 60
+            focus = config.seconds(for: .work) / unit
+            // 不足 1 分钟的休息也占一根；专注总有 12 点那一根
+            rest = max(1, config.seconds(for: .rest) / unit)
+            counts = config.recordsFocus
         }
+    }
+
+    /// 到点后的收尾：先停一下，再滚回 12 点。下一段很短时一起加快，尽量不占过它的一半
+    private struct Closing {
+        let hold: Double
+        private let pace: Double
+
+        /// cells：要滚回去的各颗珠子走了几格
+        init(cells: [Double], next: ActiveSession) {
+            let longest = cells.map(M.rollDuration).max() ?? 0
+            pace = next.isRunning ? min(1, Double(next.plannedSeconds) / 2 / (Tokens.arriveHold + longest)) : 1
+            // 至少够变一次颜色
+            hold = max(Tokens.arriveHold * pace, Tokens.toothFade)
+        }
+
+        func roll(_ cells: Double) -> Double { max(M.rollDuration(steps: cells) * pace, abs(cells) / Tokens.rollFastest) }
     }
 
     private struct RingOffset: Sendable {
@@ -86,23 +116,26 @@ nonisolated struct GimbalStory: Sendable {
         }
         let path: Path
         let start: Double, duration: Double
+        /// 到点后先停多久，算在 duration 里
+        var hold = 0.0
         var end: Double { start + duration }
 
         func value(at t: Double) -> Double {
-            let since = t - start
-            let afterHold = 1 - M.ease((since - Tokens.arriveHold) / max(duration - Tokens.arriveHold, .ulpOfOne))
+            let since = t - start, roll = duration - hold
+            let afterHold = 1 - M.ease((since - hold) / max(roll, .ulpOfOne))
             switch path {
             case .roll(let from):
                 return from * (1 - M.ease(since / duration))
             case .step(let from):
                 return from * (1 - M.smooth(since / duration))
             case .minuteArrival(let minutes, let whole, let sign):
-                return sign * M.minuteBeadArriving(since, minutes: minutes, whole: whole)
+                return sign * M.minuteBeadArriving(since, minutes: minutes, whole: whole, hold: hold, roll: roll)
             case .secondArrival(let cells, let sign):
-                let landed = cells + M.secondBeadArriving(since)
-                return sign * (since < Tokens.arriveHold ? landed : cells * afterHold)
+                let landed = cells + M.secondBeadArriving(since, hold: hold)
+                return sign * (since < hold ? landed : cells * afterHold)
             case .roundArrival(let from, let step):
-                return since < Tokens.arriveHold ? from - step * (1 - M.smooth(since / Tokens.minuteStep)) : from * afterHold
+                let step = step * (1 - M.smooth(since / min(Tokens.minuteStep, hold)))
+                return since < hold ? from - step : from * afterHold
             }
         }
     }
@@ -140,7 +173,7 @@ nonisolated struct GimbalStory: Sendable {
         } else if let arrival {
             // 在后台连着过了几段，就以记录为准
             let missed = session.phaseStart.map { $0.timeIntervalSinceReferenceDate > arrival + 1 } ?? false
-            next.completed = missed ? completedToday : old.completed + (old.session.phase == .work ? 1 : 0)
+            next.completed = missed ? completedToday : old.completed + (old.session.phase == .work && old.session.config.recordsFocus ? 1 : 0)
         }
         guard session != old.session || next.completed != old.completed else { return }
 
@@ -157,6 +190,7 @@ nonisolated struct GimbalStory: Sendable {
         } else {
             next.pausedAt = nil
             next.resumedFrom = nil
+            next.origin = .zero
         }
         if session.isIdle, old.session.isIdle, Plan(session.config) != Plan(old.session.config) {
             next.reveal = time
@@ -166,7 +200,7 @@ nonisolated struct GimbalStory: Sendable {
         }
 
         if let arrival {
-            arrive(from: old, into: &next, at: arrival)
+            arrive(from: old, into: &next, end: arrival, at: time)
         } else {
             glide(from: old, into: &next, sameRun: sameRun, at: time)
         }
@@ -175,8 +209,8 @@ nonisolated struct GimbalStory: Sendable {
             // 过后才知道到点了（从后台回来）：直接是现在的样子，不从旧画面淡过来
             chapters = []
         }
-        // 变色要往回看一小段，旧的章节多留一会儿
-        chapters.removeAll { $0.start < time - 1 && $0.start != old.start }
+        // 变色要往回看一小段，1 秒前正在用的那一章也要留着
+        if let kept = chapters.lastIndex(where: { $0.start <= time - 1 }) { chapters.removeFirst(kept) }
         chapters.append(next)
     }
 
@@ -188,33 +222,53 @@ nonisolated struct GimbalStory: Sendable {
         return end
     }
 
-    private func arrive(from old: Chapter, into next: inout Chapter, at end: Double) {
+    private func arrive(from old: Chapter, into next: inout Chapter, end: Double, at time: Double) {
         let total = old.session.plannedSeconds, plan = Plan(old.session.config)
-        let minutes = total / 60, whole = total % 60 == 0 && minutes > 0, sign = Self.sign(old.session.phase)
+        // 按分钟、按秒的预设都一样算，这里的「分钟」是外齿的一格
+        let minutes = total / plan.unit, whole = total % plan.unit == 0 && minutes > 0, sign = Self.sign(old.session.phase)
         // 正好整圈时绿珠已经在 12 点，不用滚
         let steps = minutes % DesignTokens.Gimbal.Model.toothCount
-        let roll = steps == 0 ? 0 : M.rollDuration(steps: Double(steps))
-        let bead = BeadOffset(path: .minuteArrival(minutes: minutes, whole: whole, sign: sign), start: end, duration: Tokens.arriveHold + roll)
+        let rest = Double(total % 60), cells = rest > 30 ? rest - 60 : rest
+        let closing = Closing(cells: [Double(steps), cells], next: next.session), hold = closing.hold
+        let roll = steps == 0 ? 0 : closing.roll(Double(steps))
+        let isNextShort = next.session.isRunning && next.session.config.isShort(next.session.phase)
+        let bead = BeadOffset(path: .minuteArrival(minutes: minutes, whole: whole, sign: sign), start: end, duration: hold + roll, hold: hold)
         next.minuteOffsets.append(bead)
         next.ending = Ending(stage: Self.stage(old.session.phase), plan: plan, laps: minutes - steps, bead: bead,
-                             holdUntil: end + Tokens.arriveHold, until: end + Tokens.arriveHold + roll)
+                             holdUntil: end + hold, stillUntil: end + (isNextShort ? Tokens.toothFade : hold),
+                             stillCells: [sign * Double(minutes), sign * Double(total % 60), Self.round(old, minutes: Double(minutes))],
+                             until: end + hold + roll)
 
-        // 到点时三环正好走满整圈，展开没完也接得上
-        if let unfold = old.unfold { next.unfold = (unfold.start, .zero) }
+        if old.session.config.isShort(old.session.phase) {
+            // 停在半路。过后才知道到点了就不用接，直接从图标姿态算起
+            if time - end <= Tokens.arriveHold { connectRings(from: old, into: &next, isNextShort: isNextShort, at: time) }
+        } else if let unfold = old.unfold {
+            // 到点时三环正好走满整圈，展开没完也接得上
+            next.unfold = (unfold.start, .zero)
+        }
 
-        let rest = Double(total % 60), cells = rest > 30 ? rest - 60 : rest
         next.secondOffsets.append(BeadOffset(path: .secondArrival(cells: cells, sign: sign), start: end,
-                                             duration: Tokens.arriveHold + (cells == 0 ? 0 : M.rollDuration(steps: cells))))
+                                             duration: hold + (cells == 0 ? 0 : closing.roll(cells)), hold: hold))
 
         let target = base(next, at: max(end, next.start)).round
         let gap = M.shortest(Self.round(old, minutes: Double(minutes)) - target)
         let step = whole ? Self.round(old, minutes: Double(minutes)) - Self.round(old, minutes: Double(minutes - 1)) : 0
         next.roundOffsets.append(BeadOffset(path: .roundArrival(from: gap, step: step), start: end,
-                                            duration: Tokens.arriveHold + M.rollDuration(steps: Double(steps))))
+                                            duration: hold + closing.roll(Double(steps)), hold: hold))
     }
 
-    /// 其他变化：差多少，就在相应的时长里归零多少
-    private func glide(from old: Chapter, into next: inout Chapter, sameRun: Bool, at time: Double) {
+    /// 不足 1 分钟的阶段到点了，三环停在半路：下一段也这么短就从这里接着转，否则走近路回到图标姿态
+    private func connectRings(from old: Chapter, into next: inout Chapter, isNextShort: Bool, at time: Double) {
+        if isNextShort {
+            next.origin = base(old, at: time).turns.combined(base(next, at: time).turns, -)
+        } else {
+            moveRings(from: old, into: &next, sameRun: false, at: time)
+        }
+    }
+
+    /// 三环从旧状态的转角走近路并到新状态上，返回用多久
+    @discardableResult
+    private func moveRings(from old: Chapter, into next: inout Chapter, sameRun: Bool, at time: Double) -> Double {
         let a = base(old, at: time), b = base(next, at: time)
         let rings: Turns
         if let unfold = old.unfold, time < unfold.start + Tokens.unfold {
@@ -232,6 +286,13 @@ nonisolated struct GimbalStory: Sendable {
         if farthest > Self.negligible {
             next.ringOffsets.append(RingOffset(turns: rings, start: time, duration: back, coasts: sameRun))
         }
+        return back
+    }
+
+    /// 其他变化：差多少，就在相应的时长里归零多少
+    private func glide(from old: Chapter, into next: inout Chapter, sameRun: Bool, at time: Double) {
+        let back = moveRings(from: old, into: &next, sameRun: sameRun, at: time)
+        let a = base(old, at: time), b = base(next, at: time)
 
         guard !sameRun else {
             let minute = a.minute - b.minute, second = a.second - b.second
@@ -260,7 +321,7 @@ nonisolated struct GimbalStory: Sendable {
             next.ending = ending
         } else {
             next.ending = Ending(stage: Self.stage(old.session.phase), plan: Plan(old.session.config), laps: Int(laps), bead: bead,
-                                 holdUntil: .infinity, until: until)
+                                 holdUntil: .infinity, stillUntil: .infinity, until: until)
         }
     }
 
@@ -286,6 +347,7 @@ nonisolated struct GimbalStory: Sendable {
 
     private static func round(_ chapter: Chapter, minutes: Double) -> Double {
         let plan = Plan(chapter.session.config)
+        guard plan.counts else { return M.roundBead(stage: .focus, completed: chapter.completed, minutes: 0, focus: plan.focus, rest: plan.rest) }
         return M.roundBead(stage: stage(chapter.session.phase), completed: chapter.completed, minutes: minutes, focus: plan.focus, rest: plan.rest)
     }
 
@@ -299,15 +361,17 @@ nonisolated struct GimbalStory: Sendable {
         return chapter.resumedFrom.map { max(e, finished($0)) } ?? e
     }
 
-    private func minuteClock(_ chapter: Chapter, at t: Double) -> Double { beadClock(chapter, at: t, unit: 60, step: Tokens.minuteStep) }
+    private func minuteClock(_ chapter: Chapter, at t: Double) -> Double {
+        beadClock(chapter, at: t, unit: Double(Plan(chapter.session.config).unit), step: Tokens.minuteStep)
+    }
     private func secondClock(_ chapter: Chapter, at t: Double) -> Double { beadClock(chapter, at: t, unit: 1, step: Tokens.secondStep) }
 
     private func base(_ chapter: Chapter, at t: Double) -> Base {
         guard !chapter.session.isIdle else { return Base(round: Self.round(chapter, minutes: 0)) }
         let total = Double(chapter.session.plannedSeconds), e = Self.elapsed(chapter.session, at: t), sign = Self.sign(chapter.session.phase)
         let phase = chapter.session.isPaused ? M.resting(elapsed: e, total: total) : M.phase(elapsed: e, total: total)
-        let minute = M.minuteBead(elapsed: minuteClock(chapter, at: t))
-        return Base(turns: M.turns(sign * phase), minute: sign * minute, second: sign * M.secondBead(elapsed: secondClock(chapter, at: t)),
+        let minute = M.minuteBead(elapsed: minuteClock(chapter, at: t), unit: Double(Plan(chapter.session.config).unit))
+        return Base(turns: M.turns(sign * phase).combined(chapter.origin, +), minute: sign * minute, second: sign * M.secondBead(elapsed: secondClock(chapter, at: t)),
                     round: Self.round(chapter, minutes: minute))
     }
 
@@ -331,7 +395,8 @@ nonisolated struct GimbalStory: Sendable {
             // 下一段是休息
             return session.phase == .rest ? Self.dimmed(teeth) : teeth
         case .running, .paused:
-            return M.teeth(focus: plan.focus, rest: plan.rest, stage: Self.stage(session.phase), lit: M.litCount(elapsed: minuteClock(chapter, at: t)))
+            return M.teeth(focus: plan.focus, rest: plan.rest, stage: Self.stage(session.phase),
+                           lit: M.litCount(elapsed: minuteClock(chapter, at: t), unit: Double(plan.unit)))
         }
     }
 
@@ -383,19 +448,17 @@ nonisolated struct GimbalStory: Sendable {
     /// 绿珠、紫珠停在的格子，珍珠停在的度数
     private func cells(at t: Double) -> [Double] {
         let chapter = chapter(at: t), session = chapter.session
-        if let ending = chapter.ending, ending.holdUntil < .infinity, t < ending.holdUntil, let last = chapters.last(where: { $0.session.isRunning && $0.start < chapter.start }) {
-            let total = last.session.plannedSeconds, sign = Self.sign(last.session.phase)
-            return [sign * Double(total / 60), sign * Double(total % 60), Self.round(last, minutes: Double(total / 60))]
-        }
+        if let ending = chapter.ending, !ending.stillCells.isEmpty, t < ending.stillUntil { return ending.stillCells }
         guard !session.isIdle else { return [0, 0, Self.round(chapter, minutes: 0)] }
-        let e = Self.elapsed(session, at: t), sign = Self.sign(session.phase), minutes = (e / 60).rounded(.down)
+        let e = Self.elapsed(session, at: t), sign = Self.sign(session.phase)
+        let minutes = (e / Double(Plan(session.config).unit)).rounded(.down)
         return [sign * minutes, sign * e.rounded(.down), Self.round(chapter, minutes: minutes)]
     }
 
     private func stillTeeth(at t: Double) -> [GimbalTooth] {
         var chapter = chapter(at: t)
         // 不滚动，所以也没有「跟着绿珠熄」；到点仍先停一下
-        if let ending = chapter.ending, ending.holdUntil == .infinity || t >= ending.holdUntil { chapter.ending = nil }
+        if let ending = chapter.ending, ending.stillUntil == .infinity || t >= ending.stillUntil { chapter.ending = nil }
         chapter.reveal = nil
         var still = self
         still.chapters = [chapter]

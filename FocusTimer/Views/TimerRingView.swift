@@ -21,8 +21,15 @@ struct TimerRingView: View {
         }
     }
 
+    /// 每秒走一格；不足 1 分钟的阶段一格太大，走得更细
+    private var refreshInterval: TimeInterval {
+        guard session.isRunning else { return Tokens.idleRefreshInterval }
+        guard session.config.isShort(session.phase) else { return Tokens.ringRefreshInterval }
+        return max(Tokens.ringFastestInterval, Double(session.plannedSeconds) / Tokens.ringShortSteps)
+    }
+
     private func ring(diameter: CGFloat) -> some View {
-        TimelineView(.periodic(from: .now, by: session.isRunning ? Tokens.ringRefreshInterval : Tokens.idleRefreshInterval)) { context in
+        TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
             let progress = session.progress(at: context.date)
             ZStack {
                 // 背景圆环

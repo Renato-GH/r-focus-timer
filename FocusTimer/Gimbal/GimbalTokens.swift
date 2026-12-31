@@ -51,6 +51,8 @@ extension DesignTokens {
             static let arriveHold = 1.0
             /// 绿珠滚回：系数 × √格数
             static let roll = (factor: 0.45, min: 0.8, max: 2.5)
+            /// 下一段很短时收尾要赶快，但珠子平均每秒最多滚这么多格
+            static let rollFastest = 45.0
             /// 环回位（重置、跳过）：系数 × √度数
             static let settle = (factor: 0.18, min: 0.8, max: 2.4)
         }

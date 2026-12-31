@@ -173,33 +173,40 @@ nonisolated enum GimbalMotion {
 
     // MARK: - 时间 → 相位
 
-    /// 已走 elapsed 秒、总长 total 秒 → 相位。时长不是整分钟时微调转速，让到点时仍停在图标姿态
+    /// 已走 elapsed 秒、总长 total 秒 → 相位。时长不是整分钟时微调转速，让到点时仍停在图标姿态；
+    /// 不足 1 分钟就按真实时间转，到点时停在哪算哪
     static func phase(elapsed e: Double, total: Double) -> Double {
         guard total > 0 else { return 0 }
+        let ramp = ramp(total)
         // 从静止追上真实时间，最快 1.33 倍
         func catchUp(_ x: Double) -> Double {
-            let u = x / Tokens.ramp
-            return Tokens.ramp * (2 * u * u - u * u * u)
+            let u = x / ramp
+            return ramp * (2 * u * u - u * u * u)
         }
         let q: Double
-        if e < Tokens.ramp {
+        if e < ramp {
             q = catchUp(max(0, e))
-        } else if total - e < Tokens.ramp {
+        } else if total - e < ramp {
             q = total - catchUp(max(0, total - e))
         } else {
             q = e
         }
-        return q * wholeMinutes(total) / total
+        return q * travel(total) / total
     }
 
-    /// 时长取整到分钟（至少 1 分钟），三环按它走满整圈
-    private static func wholeMinutes(_ total: Double) -> Double { max(1, (total / 60).rounded(.toNearestOrEven)) * 60 }
+    /// 加速、减速各占多久：时长太短时各占一半，不重叠
+    private static func ramp(_ total: Double) -> Double { min(Tokens.ramp, total / 2) }
+
+    /// 到点时的相位：时长取整到分钟，三环按它走满整圈；不足 1 分钟就是时长本身
+    private static func travel(_ total: Double) -> Double {
+        total < Double(SessionConfig.shortPhaseLimit) ? total : max(1, (total / 60).rounded(.toNearestOrEven)) * 60
+    }
 
     /// 相位此刻走得多快（和真实时间之比）
     static func speed(elapsed e: Double, total: Double) -> Double {
         guard total > 0 else { return 0 }
-        let u = clamp(min(e, total - e) / Tokens.ramp)
-        return (4 * u - 3 * u * u) * wholeMinutes(total) / total
+        let u = clamp(min(e, total - e) / ramp(total))
+        return (4 * u - 3 * u * u) * travel(total) / total
     }
 
     /// 在 e 秒按下暂停，滑行后停在的相位
@@ -246,24 +253,27 @@ nonisolated enum GimbalMotion {
         return n < 1 ? n : n - 1 + smooth((x - n) / duration)
     }
 
-    /// 绿珠格数；休息时取负（逆时针）
-    static func minuteBead(elapsed: Double) -> Double { stepped(elapsed / 60, duration: Tokens.minuteStep / 60) }
+    /// 绿珠格数，一格 unit 秒；休息时取负（逆时针）
+    static func minuteBead(elapsed: Double, unit: Double = 60) -> Double { stepped(elapsed / unit, duration: Tokens.minuteStep / unit) }
 
     /// 紫珠格数；休息时取负
     static func secondBead(elapsed: Double) -> Double { stepped(elapsed, duration: Tokens.secondStep) }
 
     /// 到点后 t 秒的绿珠格数（minutes 是刚走完的整分钟数）：走完最后一格，停一下，滚回 12 点。休息时取负。
-    /// 时长带零头秒数时 whole = false：最后一格早已走完，只停一下
-    static func minuteBeadArriving(_ t: Double, minutes: Int, whole: Bool = true) -> Double {
-        if t < Tokens.arriveHold {
-            return whole ? Double(minutes - 1) + smooth(t / Tokens.minuteStep) : Double(minutes)
+    /// 时长带零头秒数时 whole = false：最后一格早已走完，只停一下。
+    /// hold、roll 是停多久、滚多久，下一段很短时会缩短
+    static func minuteBeadArriving(_ t: Double, minutes: Int, whole: Bool = true, hold: Double = Tokens.arriveHold, roll: Double? = nil) -> Double {
+        if t < hold {
+            return whole ? Double(minutes - 1) + smooth(t / min(Tokens.minuteStep, hold)) : Double(minutes)
         }
         let steps = Double(minutes % DesignTokens.Gimbal.Model.toothCount)
-        return steps * (1 - ease((t - Tokens.arriveHold) / rollDuration(steps: steps)))
+        return steps * (1 - ease((t - hold) / max(roll ?? rollDuration(steps: steps), .ulpOfOne)))
     }
 
     /// 到点后紫珠先走完第 60 格，停在 12 点
-    static func secondBeadArriving(_ t: Double) -> Double { smooth(t / Tokens.secondStep) - 1 }
+    static func secondBeadArriving(_ t: Double, hold: Double = Tokens.arriveHold) -> Double {
+        smooth(t / min(Tokens.secondStep, hold)) - 1
+    }
 
     /// 珍珠顺时针度数。completed 是当天已完成的专注次数，minutes 是本阶段已走分钟。
     /// 每轮 90 度，专注被跳过时终点也对
@@ -308,10 +318,10 @@ nonisolated enum GimbalMotion {
         return result
     }
 
-    /// 已亮根数：12 点那根一开始就亮；之后绿珠走到六成时亮下一根
-    static func litCount(elapsed e: Double) -> Int {
-        let minute = (e / 60).rounded(.down)
-        let arrived = minute == 0 || e - 60 * minute >= Tokens.minuteStep * Tokens.lightAtFraction
+    /// 已亮根数，一根 unit 秒：12 点那根一开始就亮；之后绿珠走到六成时亮下一根
+    static func litCount(elapsed e: Double, unit: Double = 60) -> Int {
+        let minute = (e / unit).rounded(.down)
+        let arrived = minute == 0 || e - unit * minute >= Tokens.minuteStep * Tokens.lightAtFraction
         return Int(minute) + (arrived ? 1 : 0)
     }
 }

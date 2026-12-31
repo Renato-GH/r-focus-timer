@@ -89,6 +89,9 @@ enum DesignTokens {
         static let digitsMinimumScale: CGFloat = 0.5
         /// 运行中圆环的刷新间隔（秒）
         static let ringRefreshInterval: TimeInterval = 1
+        /// 不足 1 分钟的阶段，圆环一圈至少分这么多步走完，最快每秒 30 步
+        static let ringShortSteps: Double = 240
+        static let ringFastestInterval: TimeInterval = 1.0 / 30
         /// 非运行状态下不需要刷新，用一个很长的间隔
         static let idleRefreshInterval: TimeInterval = 3600
     }
