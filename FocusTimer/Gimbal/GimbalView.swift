@@ -1,0 +1,250 @@
+//
+//  GimbalView.swift
+//  FocusTimer
+//
+//  三环万向架的显示视图。只有「需要动」并且「看得见」时才挂 CADisplayLink；
+//  其余时候画一张就停，不再占用 CPU 和 GPU
+//
+
+import CoreGraphics
+import Metal
+import QuartzCore
+import SwiftUI
+import os
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
+
+/// 在 SwiftUI 里显示仪器；按正方形取景
+struct GimbalView {
+    /// 画面在随时间变化。暂停、等待时传 false
+    var isAnimating: Bool
+    var framesPerSecond: Int
+    /// 静止时画面变了就换一个值，触发重画一张
+    var revision: AnyHashable = 0
+    /// 给定时刻（CACurrentMediaTime 的时间轴）的画面
+    var frame: (Double) -> GimbalFrame
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    fileprivate func update(_ surface: GimbalSurface) {
+        surface.frame = frame
+        surface.framesPerSecond = framesPerSecond
+        surface.isAnimating = isAnimating
+        surface.show(GimbalPalette(colorScheme: colorScheme), revision: revision)
+    }
+}
+
+// MARK: - 绘制和刷新
+
+@MainActor
+final class GimbalSurface: NSObject {
+    let layer = CAMetalLayer()
+    var frame: ((Double) -> GimbalFrame)?
+    var framesPerSecond = DesignTokens.Gimbal.Display.framesPerSecond { didSet { if framesPerSecond != oldValue { applyRate() } } }
+    var isAnimating = false { didSet { if isAnimating != oldValue { refreshLink() } } }
+    /// 视图在窗口里、窗口看得见、App 不在后台
+    var isVisible = false {
+        didSet {
+            guard isVisible != oldValue else { return }
+            refreshLink()
+            // 看不见的时候可能换过画面，回来先补一张
+            if isVisible { drawOnce() }
+        }
+    }
+    /// 由平台视图提供：Mac 的显示链接要从视图取，才会跟着所在的显示器走
+    var makeLink: ((Any, Selector) -> CADisplayLink)?
+
+    private var renderer: GimbalRenderer?
+    private var palette: GimbalPalette?
+    private var revision: AnyHashable?
+    private var link: CADisplayLink?
+    private var lastDraw: Double?
+
+    override init() {
+        super.init()
+        layer.device = MTLCreateSystemDefaultDevice()
+        layer.pixelFormat = GimbalRenderer.pixelFormat
+        layer.colorspace = GimbalRenderer.colorSpace
+        layer.isOpaque = false
+    }
+
+    func show(_ palette: GimbalPalette, revision: AnyHashable) {
+        if palette != self.palette {
+            self.palette = palette
+            load(palette)
+        } else if revision != self.revision, !isAnimating {
+            drawOnce()
+        }
+        self.revision = revision
+    }
+
+    func resize(to size: CGSize, scale: CGFloat) {
+        let pixels = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        guard pixels.width > 0, pixels.height > 0, pixels != layer.drawableSize || scale != layer.contentsScale else { return }
+        layer.contentsScale = scale
+        layer.drawableSize = pixels
+        drawOnce()
+    }
+
+    /// 视图被拆掉时调用；CADisplayLink 会强引用目标，必须主动断开
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    private func load(_ palette: GimbalPalette) {
+        let teeth = (frame?(CACurrentMediaTime()).teeth) ?? GimbalMotion.teeth(focus: 0, rest: 0).map(GimbalToothBlend.steady)
+        Task { [weak self] in
+            do {
+                let renderer = try await GimbalRenderer(palette: palette, teeth: teeth)
+                // 加载期间外观可能又变了，只认最后一次
+                guard let self, self.palette == palette else { return }
+                self.renderer = renderer
+                refreshLink()
+                drawOnce()
+            } catch {
+                Logger.focusTimer("gimbal").error("Gimbal scene failed to load: \(error)")
+            }
+        }
+    }
+
+    private func refreshLink() {
+        guard isAnimating, isVisible, renderer != nil else { return stop() }
+        guard link == nil else { return }
+        lastDraw = nil
+        link = makeLink?(self, #selector(step(_:)))
+        applyRate()
+        link?.add(to: .main, forMode: .common)
+    }
+
+    private func applyRate() {
+        let rate = Float(framesPerSecond)
+        link?.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
+    }
+
+    @objc private func step(_ link: CADisplayLink) { draw(at: link.targetTimestamp) }
+
+    private func drawOnce() {
+        guard isVisible, link == nil else { return }
+        draw(at: CACurrentMediaTime())
+    }
+
+    private func draw(at time: Double) {
+        guard let renderer, let frame, layer.drawableSize.width > 0, let drawable = layer.nextDrawable() else { return }
+        #if DEBUG
+        let started = CACurrentMediaTime()
+        GimbalMeter.shared.track(drawable, framesPerSecond: framesPerSecond)
+        #endif
+        // present 可以在任意线程调用，类型上没标 Sendable
+        nonisolated(unsafe) let target = drawable
+        do {
+            // 画面全由时刻算出，deltaTime 只是给 RealityKit 内部用
+            try renderer.draw(frame(time), to: drawable.texture, deltaTime: lastDraw.map { time - $0 } ?? 0,
+                              onScheduled: { target.present() })
+            lastDraw = time
+        } catch {
+            Logger.focusTimer("gimbal").error("Gimbal draw failed: \(error)")
+        }
+        #if DEBUG
+        GimbalMeter.shared.encoded(CACurrentMediaTime() - started)
+        #endif
+    }
+}
+
+// MARK: - 平台视图
+
+#if os(macOS)
+extension GimbalView: NSViewRepresentable {
+    func makeNSView(context: Context) -> GimbalPlatformView { GimbalPlatformView() }
+    func updateNSView(_ view: GimbalPlatformView, context: Context) { update(view.surface) }
+    static func dismantleNSView(_ view: GimbalPlatformView, coordinator: ()) { view.surface.stop() }
+}
+
+final class GimbalPlatformView: NSView {
+    fileprivate let surface = GimbalSurface()
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        surface.makeLink = { [unowned self] target, selector in displayLink(target: target, selector: selector) }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func makeBackingLayer() -> CALayer { surface.layer }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        let center = NotificationCenter.default
+        center.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+        if let window {
+            center.addObserver(self, selector: #selector(occlusionChanged), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        }
+        occlusionChanged()
+    }
+
+    /// 窗口关闭、最小化、被完全挡住，或 App 被隐藏
+    @objc private func occlusionChanged() {
+        surface.isVisible = window?.occlusionState.contains(.visible) ?? false
+    }
+
+    override func layout() {
+        super.layout()
+        surface.resize(to: bounds.size, scale: window?.backingScaleFactor ?? 1)
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        surface.resize(to: bounds.size, scale: window?.backingScaleFactor ?? 1)
+    }
+}
+#else
+extension GimbalView: UIViewRepresentable {
+    func makeUIView(context: Context) -> GimbalPlatformView { GimbalPlatformView() }
+    func updateUIView(_ view: GimbalPlatformView, context: Context) { update(view.surface) }
+    static func dismantleUIView(_ view: GimbalPlatformView, coordinator: ()) { view.surface.stop() }
+}
+
+final class GimbalPlatformView: UIView {
+    fileprivate let surface = GimbalSurface()
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        layer.addSublayer(surface.layer)
+        surface.makeLink = { target, selector in CADisplayLink(target: target, selector: selector) }
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(sceneChanged), name: UIScene.didEnterBackgroundNotification, object: nil)
+        center.addObserver(self, selector: #selector(sceneChanged), name: UIScene.willEnterForegroundNotification, object: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    /// 切到别的标签页时视图会离开窗口
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        surface.isVisible = window.map { $0.windowScene?.activationState != .background } ?? false
+        setNeedsLayout()
+    }
+
+    @objc private func sceneChanged(_ notification: Notification) {
+        guard let scene = window?.windowScene, notification.object as? UIScene === scene else { return }
+        // 收到「将进入前台」时 activationState 还没更新，所以按通知判断
+        surface.isVisible = notification.name == UIScene.willEnterForegroundNotification
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        surface.layer.frame = bounds
+        CATransaction.commit()
+        surface.resize(to: bounds.size, scale: window?.screen.scale ?? traitCollection.displayScale)
+    }
+}
+#endif

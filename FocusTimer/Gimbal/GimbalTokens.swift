@@ -115,6 +115,16 @@ extension DesignTokens {
             static let ballSegments = 64
         }
 
+        /// 显示
+        nonisolated enum Display {
+            static let framesPerSecond = 60
+            /// 调试预览页
+            static let previewSide: CGFloat = 480
+            static let digits: CGFloat = 56
+            static let clockInterval: TimeInterval = 0.25
+            static let meterInterval: TimeInterval = 5
+        }
+
         /// 镜头
         nonisolated enum Camera {
             static let distance = 12.5
@@ -122,6 +132,115 @@ extension DesignTokens {
             static let halfFieldTangent = 0.3648
             static let near = 1.0
             static let far = 40.0
+
+            /// 色调曲线：暗部压黑让颜色更浓，高光留一点余地
+            static let toe: (strength: Float, length: Float) = (0.5, 0.4)
+            static let shoulder: (strength: Float, length: Float, angle: Float) = (0.4, 0.3, 0)
+        }
+
+        /// 布光：全部画进环境图，运行时没有实时灯。位置在动作坐标里（x 右、y 里、z 上），颜色是线性比例
+        nonisolated enum Light {
+            /// 椭圆面光源，朝向原点。power 是总功率
+            struct Lamp: Sendable {
+                let position: SIMD3<Double>
+                let size: SIMD2<Double>
+                let power: Double
+                let tint: SIMD3<Double>
+            }
+            static let key = Lamp(position: SIMD3(-7, 1, 11), size: SIMD2(2.6, 2.6), power: 1700, tint: SIMD3(1, 0.93, 0.82))
+            static let strip = Lamp(position: SIMD3(8, 2, 7), size: SIMD2(1.2, 10), power: 900, tint: SIMD3(0.75, 0.87, 1))
+            static let low = Lamp(position: SIMD3(-6, -10, -5), size: SIMD2(10, 3), power: 520, tint: SIMD3(1, 0.9, 0.78))
+            static let rim = Lamp(position: SIMD3(3, 11, 5), size: SIMD2(9, 1.2), power: 900, tint: SIMD3(0.7, 0.85, 1))
+            static let kick = Lamp(position: SIMD3(-10, -4, 3), size: SIMD2(1, 7), power: 420, tint: SIMD3(1, 0.75, 0.5))
+            /// 只照外环的两盏轮廓光；位置按画面的右、上、朝镜头给
+            static let outerRim = [
+                Lamp(position: GimbalMotion.right * 9 + GimbalMotion.up * 5 + GimbalMotion.view * 3, size: SIMD2(3, 9), power: 1500, tint: SIMD3(0.72, 0.86, 1)),
+                Lamp(position: GimbalMotion.right * 8 - GimbalMotion.up * 5 + GimbalMotion.view * 5, size: SIMD2(3, 9), power: 900, tint: SIMD3(0.72, 0.86, 1)),
+            ]
+            static let lampGain = (dark: 0.84, light: 0.9)
+            static let outerRimGain = 0.22
+            static let cardGain = 1.6
+            static let gemSkyGain = 2.0
+
+            /// 天空：沿画面偏左上方向的明暗渐变
+            static let skyLean = SIMD3(-0.35, 0, 0)
+            static let skyStops: [(position: Double, level: Double)] = [(0, 0.03), (0.42, 0.10), (0.58, 0.75), (0.72, 1), (0.86, 0.30), (1, 0.12)]
+            static let skyGain = (dark: 0.55, light: 1.15)
+            static let skyTint = (dark: SIMD3(1, 1, 1.15), light: SIMD3<Double>(1, 1, 1))
+
+            /// 黑曜石专用的反光板：图标姿态下每个朝前的切面各映出一块，明暗交替
+            struct Card: Sendable {
+                let direction: SIMD3<Double>
+                let radiance: Double
+                let isWarm: Bool
+            }
+            static let cardHalfAngle = 17.0
+            static let cardTint = (warm: SIMD3(1, 0.93, 0.86), cool: SIMD3(0.72, 0.84, 1))
+            static let gemCards: [Card] = [
+                Card(direction: SIMD3(0.035, -0.888, 0.458), radiance: 2.081, isWarm: false),
+                Card(direction: SIMD3(-0.055, -0.907, -0.417), radiance: 0.057, isWarm: false),
+                Card(direction: SIMD3(-0.562, -0.318, 0.763), radiance: 0.546, isWarm: true),
+                Card(direction: SIMD3(-0.532, -0.784, -0.319), radiance: 0.106, isWarm: false),
+                Card(direction: SIMD3(-0.821, -0.448, 0.355), radiance: 0.177, isWarm: true),
+                Card(direction: SIMD3(0.687, -0.618, -0.382), radiance: 0.095, isWarm: false),
+                Card(direction: SIMD3(0.092, 0.068, 0.993), radiance: 1.091, isWarm: true),
+                Card(direction: SIMD3(0.887, -0.122, 0.446), radiance: 0.625, isWarm: false),
+                Card(direction: SIMD3(0.020, -0.552, -0.834), radiance: 0.475, isWarm: false),
+                Card(direction: SIMD3(-0.649, 0.227, 0.726), radiance: 0.200, isWarm: true),
+                Card(direction: SIMD3(-0.726, 0.054, -0.686), radiance: 0.119, isWarm: false),
+                Card(direction: SIMD3(-0.934, 0.300, -0.193), radiance: 0.165, isWarm: true),
+                Card(direction: SIMD3(0.409, 0.067, -0.910), radiance: 0.095, isWarm: false),
+                Card(direction: SIMD3(-0.224, 0.799, 0.557), radiance: 0.195, isWarm: true),
+                Card(direction: SIMD3(0.629, 0.175, -0.757), radiance: 0.950, isWarm: false),
+                Card(direction: SIMD3(0.059, 0.830, 0.554), radiance: 1.834, isWarm: true),
+                Card(direction: SIMD3(0.837, 0.369, -0.405), radiance: 0.570, isWarm: false),
+                Card(direction: SIMD3(0.479, 0.776, 0.411), radiance: 0.152, isWarm: true),
+                Card(direction: SIMD3(-0.235, 0.264, -0.936), radiance: 0.475, isWarm: false),
+                Card(direction: SIMD3(-0.652, 0.757, 0.051), radiance: 0.193, isWarm: true),
+                Card(direction: SIMD3(0.573, 0.806, -0.147), radiance: 1.820, isWarm: false),
+                Card(direction: SIMD3(0.371, 0.647, -0.666), radiance: 0.095, isWarm: false),
+                Card(direction: SIMD3(0.061, 0.997, 0.035), radiance: 0.180, isWarm: true),
+            ]
+
+            /// 环境图的高（宽是两倍）和预滤波后的立方体边长
+            static let mapHeight = 512
+            static let cubeSize = 256
+        }
+
+        /// 材质
+        nonisolated enum Material {
+            struct Surface: Sendable {
+                var metallic: Float = 0
+                var roughness: Float
+                var specular: Float = 0.5
+                var clearcoat: Float = 0
+                var clearcoatRoughness: Float = 0.03
+            }
+            static let gold = Surface(metallic: 1, roughness: 0.16)
+            static let steel = Surface(metallic: 1, roughness: 0.07)
+            static let outerRing = Surface(metallic: 1, roughness: 0.36)
+            static let middleRing = Surface(metallic: 0.85, roughness: 0.2, clearcoat: 1)
+            static let toothRim = Surface(metallic: 1, roughness: 0.25)
+            static let toothFill = (dark: Surface(roughness: 0.5, specular: 0.15), light: Surface(metallic: 1, roughness: 0.18, clearcoat: 0.6))
+            static let emerald = Surface(roughness: 0.03, clearcoat: 1)
+            static let pearl = Surface(metallic: 0.2, roughness: 0.14, clearcoat: 1)
+            static let amethyst = Surface(roughness: 0.03, clearcoat: 1)
+            static let obsidian = Surface(roughness: 0.09, specular: 1, clearcoat: 1)
+
+            /// 齿的自发光强度（亮面、暗面）
+            static func glow(_ tooth: GimbalTooth) -> (light: Double, shade: Double) {
+                switch tooth {
+                case .blank: (0.22, 0.22)
+                case .blankDimmed: (0.10, 0.10)
+                case .focusPlanned, .restPlanned: (0.16, 0.16)
+                case .focusElapsed: (1.05, 0.95)
+                case .restElapsed: (1.0, 0.92)
+                }
+            }
+            /// 填充的光漏到包边上：包边自发光 = 包边颜色 × 填充强度 × 这个比例
+            static let rimSpill = 0.2
+            /// 贴图里存的是除以它之后的值，免得超过 1 被截断
+            static let glowRange = 1.05
         }
     }
 }

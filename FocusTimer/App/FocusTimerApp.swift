@@ -44,13 +44,27 @@ struct FocusTimerApp: App {
 
     // MARK: - 场景
 
+    @ViewBuilder private var mainContent: some View {
+        #if DEBUG
+        // 带调试启动参数时直接进三环万向架预览页
+        if GimbalPreviewView.isRequested {
+            GimbalPreviewView()
+        } else {
+            MainView()
+                .environment(timerStore)
+        }
+        #else
+        MainView()
+            .environment(timerStore)
+        #endif
+    }
+
     var body: some Scene {
         #if os(macOS)
         // Mac 主窗口用单实例 Window：菜单栏「打开 App」对 WindowGroup 调 openWindow 每次都会新开一个窗口，
         // Window 则是把已有窗口带到前面；同时去掉了「新建窗口」⌘N
         Window(AppIdentity.name, id: Self.mainWindowID) {
-            MainView()
-                .environment(timerStore)
+            mainContent
         }
         .modelContainer(Persistence.shared.container)
         .defaultSize(width: DesignTokens.Window.defaultWidth, height: DesignTokens.Window.defaultHeight)
@@ -62,8 +76,7 @@ struct FocusTimerApp: App {
         }
         #else
         WindowGroup(id: Self.mainWindowID) {
-            MainView()
-                .environment(timerStore)
+            mainContent
         }
         .modelContainer(Persistence.shared.container)
         .onChange(of: scenePhase) { _, phase in
@@ -83,6 +96,17 @@ struct FocusTimerApp: App {
         .modelContainer(Persistence.shared.container)
         .defaultSize(width: DesignTokens.Window.settingsWidth, height: DesignTokens.Window.settingsHeight)
         .windowResizability(.contentMinSize)
+
+        #if DEBUG
+        // 三环万向架的调试预览；平时不自动打开，也不恢复
+        Window(Text(verbatim: "Gimbal Preview"), id: GimbalPreviewView.windowID) {
+            GimbalPreviewView()
+        }
+        .defaultSize(width: DesignTokens.Window.settingsWidth, height: DesignTokens.Window.defaultHeight)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .commands { GimbalPreviewCommands() }
+        #endif
 
         MenuBarExtra {
             MenuBarPanel()
