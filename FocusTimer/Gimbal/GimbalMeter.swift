@@ -66,6 +66,19 @@ nonisolated final class GimbalMeter: Sendable {
         }
     }
 
+    /// 本进程累计 CPU 秒数和当前内存（MB）；真机上没有别的办法从命令行读
+    static func usage() -> (cpuSeconds: Double, megabytes: Double) {
+        var times = rusage()
+        getrusage(RUSAGE_SELF, &times)
+        func seconds(_ t: timeval) -> Double { Double(t.tv_sec) + Double(t.tv_usec) / 1_000_000 }
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let status = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+        }
+        return (seconds(times.ru_utime) + seconds(times.ru_stime), status == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : 0)
+    }
+
     /// 读出从上次读取到现在的数据并清零
     func read() -> Reading {
         state.withLock {

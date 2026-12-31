@@ -46,17 +46,36 @@ struct GimbalPreviewView: View {
         .background(appearance == .dark ? Color.black : .white)
         .environment(\.colorScheme, appearance)
         .task {
+            #if os(iOS)
+            // 长时间测量时不能自动锁屏；预览页只在调试时出现，不用恢复
+            UIApplication.shared.isIdleTimerDisabled = true
+            UIDevice.current.isBatteryMonitoringEnabled = true
+            #endif
+            var last = (usage: GimbalMeter.usage(), time: CACurrentMediaTime())
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(Tokens.meterInterval))
                 let value = GimbalMeter.shared.read()
+                let now = (usage: GimbalMeter.usage(), time: CACurrentMediaTime())
+                let cpu = (now.usage.cpuSeconds - last.usage.cpuSeconds) / (now.time - last.time) * 100
+                last = now
                 Logger.focusTimer("gimbal").notice("""
                     meter fps=\(value.framesPerSecond, format: .fixed(precision: 1)) drawn=\(value.drawn) late=\(value.late) \
                     encode=\(value.averageEncode, format: .fixed(precision: 2))ms worst=\(value.worstEncode, format: .fixed(precision: 2))ms \
-                    gap=\(value.worstInterval, format: .fixed(precision: 1))ms
+                    gap=\(value.worstInterval, format: .fixed(precision: 1))ms cpu=\(cpu, format: .fixed(precision: 1))% \
+                    memory=\(now.usage.megabytes, format: .fixed(precision: 1))MB thermal=\(ProcessInfo.processInfo.thermalState.rawValue) \(Self.power)
                     """)
                 if showsControls { reading = value }
             }
         }
+    }
+
+    /// 电量和是否在充电（只有 iPhone）
+    private static var power: String {
+        #if os(iOS)
+        "battery=\(Int((UIDevice.current.batteryLevel * 100).rounded())) charging=\(UIDevice.current.batteryState != .unplugged)"
+        #else
+        ""
+        #endif
     }
 
     @ViewBuilder private var face: some View {
