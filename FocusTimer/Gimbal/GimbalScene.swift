@@ -50,6 +50,7 @@ final class GimbalScene {
 
         func add(_ mesh: GimbalMesh, _ material: PhysicallyBasedMaterial, to hub: Int, named name: String,
                  light: GimbalEnvironment.Kind = .main) async throws -> Entity {
+            try Task.checkCancellation()
             let entity = ModelEntity(mesh: try await mesh.resource(named: name), materials: [material])
             entity.name = name
             if let light = lights[light] { entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: light)) }

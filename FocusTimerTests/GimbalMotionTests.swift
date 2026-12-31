@@ -199,4 +199,10 @@ struct GimbalMotionTests {
         #expect(early.weights.from > 0 && early.weights.to == 0)
         #expect(late.weights.from == 0 && late.weights.to > 0)
     }
+
+    /// 总长为 0 时停在图标姿态，不能算出 NaN
+    @Test func phaseOfAnEmptySessionStaysAtRest() {
+        #expect(GimbalMotion.phase(elapsed: 0, total: 0) == 0)
+        #expect(GimbalMotion.running(GimbalMotion.phase(elapsed: 5, total: 0)) == GimbalMotion.iconPose)
+    }
 }

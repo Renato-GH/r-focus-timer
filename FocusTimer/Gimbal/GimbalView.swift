@@ -68,6 +68,7 @@ final class GimbalSurface: NSObject {
     private var revision: AnyHashable?
     private var link: CADisplayLink?
     private var lastDraw: Double?
+    private var loading: Task<Void, Never>?
 
     override init() {
         super.init()
@@ -95,24 +96,33 @@ final class GimbalSurface: NSObject {
         drawOnce()
     }
 
-    /// 视图被拆掉时调用；CADisplayLink 会强引用目标，必须主动断开
-    func stop() {
+    /// 视图被拆掉时调用
+    func tearDown() {
+        stop()
+        loading?.cancel()
+    }
+
+    /// CADisplayLink 会强引用目标，必须主动断开
+    private func stop() {
         link?.invalidate()
         link = nil
     }
 
     private func load(_ palette: GimbalPalette) {
         let teeth = (frame?(CACurrentMediaTime()).teeth) ?? GimbalMotion.teeth(focus: 0, rest: 0).map(GimbalToothBlend.steady)
-        Task { [weak self] in
+        loading?.cancel()
+        loading = Task { [weak self] in
             do {
                 let started = CACurrentMediaTime()
                 let renderer = try await GimbalRenderer(palette: palette, teeth: teeth)
                 Logger.focusTimer("gimbal").info("Gimbal scene ready in \(CACurrentMediaTime() - started, format: .fixed(precision: 2)) s")
                 // 加载期间外观可能又变了，只认最后一次
-                guard let self, self.palette == palette else { return }
+                guard let self, !Task.isCancelled, self.palette == palette else { return }
                 self.renderer = renderer
                 refreshLink()
                 drawOnce()
+            } catch is CancellationError {
+                // 视图没了或外观又变了，不用管
             } catch {
                 Logger.focusTimer("gimbal").error("Gimbal scene failed to load: \(error)")
             }
@@ -168,7 +178,7 @@ final class GimbalSurface: NSObject {
 extension GimbalView: NSViewRepresentable {
     func makeNSView(context: Context) -> GimbalPlatformView { GimbalPlatformView() }
     func updateNSView(_ view: GimbalPlatformView, context: Context) { update(view.surface) }
-    static func dismantleNSView(_ view: GimbalPlatformView, coordinator: ()) { view.surface.stop() }
+    static func dismantleNSView(_ view: GimbalPlatformView, coordinator: ()) { view.surface.tearDown() }
 }
 
 final class GimbalPlatformView: NSView {
@@ -214,7 +224,7 @@ final class GimbalPlatformView: NSView {
 extension GimbalView: UIViewRepresentable {
     func makeUIView(context: Context) -> GimbalPlatformView { GimbalPlatformView() }
     func updateUIView(_ view: GimbalPlatformView, context: Context) { update(view.surface) }
-    static func dismantleUIView(_ view: GimbalPlatformView, coordinator: ()) { view.surface.stop() }
+    static func dismantleUIView(_ view: GimbalPlatformView, coordinator: ()) { view.surface.tearDown() }
 }
 
 final class GimbalPlatformView: UIView {

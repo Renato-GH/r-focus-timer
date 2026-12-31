@@ -161,6 +161,7 @@ nonisolated enum GimbalMotion {
 
     /// 已走 elapsed 秒、总长 total 秒 → 相位。时长不是整分钟时微调转速，让到点时仍停在图标姿态
     static func phase(elapsed e: Double, total: Double) -> Double {
+        guard total > 0 else { return 0 }
         // 从静止追上真实时间，最快 1.33 倍
         func catchUp(_ x: Double) -> Double {
             let u = x / Tokens.ramp
