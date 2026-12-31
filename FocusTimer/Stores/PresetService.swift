@@ -19,10 +19,17 @@ struct PresetService {
     /// 自定义预设排序的起始值（内置预设在它前面）
     static let customOrderBase = 100
 
-    /// 去掉首尾空白后的名称；只有空白时返回 nil（界面据此禁用保存按钮）
+    /// 去掉首尾空白后的名称；只有空白时返回 nil（界面改用占位的名称）
     static func normalizedName(_ name: String) -> String? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// 不填名称时用的「自定义 N」，N 取没用过的最小数
+    func unusedName() -> String {
+        let taken = Set((try? context.fetch(FetchDescriptor<TimerPreset>()))?.map(\.displayName) ?? [])
+        let candidates = (1...).lazy.map { String(localized: "Custom \($0)") }
+        return candidates.first { !taken.contains($0) } ?? ""
     }
 
     /// 添加自定义预设，排在最后
@@ -58,11 +65,19 @@ struct PresetService {
         TimerStore.shared.alignConfigIfIdle()
     }
 
-    /// 调整自定义预设的顺序
-    func moveCustom(_ presets: [TimerPreset], from source: IndexSet, to destination: Int) {
-        var reordered = presets
-        reordered.move(fromOffsets: source, toOffset: destination)
-        for (index, preset) in reordered.enumerated() {
+    /// 把几个自定义预设挪到另一个自定义预设前面；target 为 nil 时挪到最后
+    func moveCustom(_ ids: [UUID], before target: UUID?) {
+        let all = (try? context.fetch(FetchDescriptor<TimerPreset>(sortBy: [SortDescriptor(\.order)]))) ?? []
+        var custom = all.filter { !$0.isBuiltIn && !ids.contains($0.id) }
+        let moving = ids.compactMap { id in all.first { $0.id == id && !$0.isBuiltIn } }
+        var index = custom.count
+        if let target {
+            // 落点不在自定义预设里就不动
+            guard let found = custom.firstIndex(where: { $0.id == target }) else { return }
+            index = found
+        }
+        custom.insert(contentsOf: moving, at: index)
+        for (index, preset) in custom.enumerated() {
             preset.order = Self.customOrderBase + index
         }
         context.saveOrLog("调整预设顺序")

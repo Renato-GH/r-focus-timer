@@ -85,6 +85,51 @@ struct PresetEditingTests {
         #expect(rest.total == 510)
     }
 
+    // MARK: - 名称
+
+    private func customNames(_ context: ModelContext) throws -> [String] {
+        try context.fetch(FetchDescriptor<TimerPreset>(sortBy: [SortDescriptor(\.order)])).filter { !$0.isBuiltIn }.map(\.name)
+    }
+
+    @Test func unusedNameTakesTheSmallestFreeNumber() throws {
+        let persistence = Persistence(inMemory: true), context = persistence.container.mainContext
+        let service = PresetService(context: context)
+        func name(_ number: Int) -> String { String(localized: "Custom \(number)") }
+        #expect(service.unusedName() == name(1))
+        service.add(name: name(1), workSeconds: 60, restSeconds: 60)
+        service.add(name: name(3), workSeconds: 60, restSeconds: 60)
+        #expect(service.unusedName() == name(2))
+        service.add(name: service.unusedName(), workSeconds: 60, restSeconds: 60)
+        #expect(service.unusedName() == name(4))
+        // 删掉以后号码可以再用
+        let first = try #require(try context.fetch(FetchDescriptor<TimerPreset>()).first { $0.name == name(1) })
+        service.delete(first)
+        #expect(service.unusedName() == name(1))
+    }
+
+    // MARK: - 排序
+
+    @Test func customPresetsMoveAndBuiltInsStayFirst() throws {
+        let persistence = Persistence(inMemory: true), context = persistence.container.mainContext
+        let service = PresetService(context: context)
+        for name in ["A", "B", "C"] { service.add(name: name, workSeconds: 60, restSeconds: 60) }
+        let all = try context.fetch(FetchDescriptor<TimerPreset>(sortBy: [SortDescriptor(\.order)]))
+        let ids = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0.id) })
+        let builtIn = try #require(all.first), a = try #require(ids["A"]), b = try #require(ids["B"]), c = try #require(ids["C"])
+
+        service.moveCustom([c], before: a)
+        #expect(try customNames(context) == ["C", "A", "B"])
+        service.moveCustom([c], before: nil)
+        #expect(try customNames(context) == ["A", "B", "C"])
+        service.moveCustom([a], before: c)
+        #expect(try customNames(context) == ["B", "A", "C"])
+        // 落在内置预设上，或拖的是内置预设：不动
+        service.moveCustom([b], before: builtIn.id)
+        service.moveCustom([builtIn.id], before: nil)
+        #expect(try customNames(context) == ["B", "A", "C"])
+        #expect(try context.fetch(FetchDescriptor<TimerPreset>(sortBy: [SortDescriptor(\.order)])).prefix(5).allSatisfy(\.isBuiltIn))
+    }
+
     // MARK: - 最长时长
 
     /// 120 分 59 秒 + 60 分 59 秒：引擎、展示时间线和提醒都按秒走，不会截断

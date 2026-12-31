@@ -2,7 +2,7 @@
 //  SettingsViewModel.swift
 //  FocusTimer
 //
-//  设置界面状态：通知权限、提醒方式、测试音效（预设读写见 @Query 与 PresetService）
+//  设置界面状态：通知权限、提醒方式、版本号（预设读写见 @Query 与 PresetService）
 //
 
 import SwiftUI
@@ -40,7 +40,7 @@ final class SettingsViewModel {
         notificationStatus.isGranted
     }
 
-    /// 关于页显示的版本号，如「1.0（1）」
+    /// 设置页最下面的版本号，如「1.0（1）」
     var appVersion: String {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "—"

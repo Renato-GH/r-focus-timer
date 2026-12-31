@@ -243,7 +243,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld分%2$02lld秒"
+            "value" : "%1$lld 分 %2$02lld 秒"
           }
         }
       }
@@ -320,16 +320,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近 7 天"
-          }
-        }
-      }
-    },
-    "About" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关于"
           }
         }
       }
@@ -424,16 +414,6 @@
         }
       }
     },
-    "Allowed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已开启"
-          }
-        }
-      }
-    },
     "Amazing! You’re a focus master!" : {
       "localizations" : {
         "zh-Hans" : {
@@ -450,16 +430,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "外观"
-          }
-        }
-      }
-    },
-    "Are you sure you want to reset all settings? This can’t be undone." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "确定要重置所有设置吗？此操作不可撤销。"
           }
         }
       }
@@ -524,26 +494,6 @@
         }
       }
     },
-    "Break seconds" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "休息秒数"
-          }
-        }
-      }
-    },
-    "Break: %lld min %lld sec" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "休息: %1$lld分 %2$lld秒"
-          }
-        }
-      }
-    },
     "Break’s over. Your %lld-minute focus session has started." : {
       "localizations" : {
         "zh-Hans" : {
@@ -559,7 +509,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "默认预设"
+            "value" : "内置预设"
           }
         }
       }
@@ -614,22 +564,12 @@
         }
       }
     },
-    "Clear All Focus Records" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除所有专注记录"
-          }
-        }
-      }
-    },
     "Clear All Focus Records?" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除所有专注记录？"
+            "value" : "清除全部专注记录？"
           }
         }
       }
@@ -649,7 +589,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音效类型"
+            "value" : "音效"
           }
         }
       }
@@ -814,16 +754,6 @@
         }
       }
     },
-    "Enable Notifications" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启用通知"
-          }
-        }
-      }
-    },
     "Ends the current phase and moves to the next one. Skipped focus sessions don’t count as completed." : {
       "localizations" : {
         "zh-Hans" : {
@@ -864,16 +794,6 @@
         }
       }
     },
-    "Focus %@ · Break %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "工作%1$@ · 休息%2$@"
-          }
-        }
-      }
-    },
     "Focus Time" : {
       "localizations" : {
         "zh-Hans" : {
@@ -894,16 +814,6 @@
         }
       }
     },
-    "Focus seconds" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "工作秒数"
-          }
-        }
-      }
-    },
     "Focus session complete! Open the app to start your break." : {
       "localizations" : {
         "zh-Hans" : {
@@ -920,16 +830,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成一次专注！%lld 分钟休息已自动开始。"
-          }
-        }
-      }
-    },
-    "Focus: %lld min %lld sec" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "工作: %1$lld分 %2$lld秒"
           }
         }
       }
@@ -1124,16 +1024,6 @@
         }
       }
     },
-    "New Preset" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加新预设"
-          }
-        }
-      }
-    },
     "Next Month" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1155,26 +1045,6 @@
       }
     },
     "Notification" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通知"
-          }
-        }
-      }
-    },
-    "Notification Permission" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通知权限"
-          }
-        }
-      }
-    },
-    "Notifications" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1264,16 +1134,6 @@
         }
       }
     },
-    "Only clears statistics on this device. Timer presets and settings are kept." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只清除本设备的统计数据，计时预设和设置会保留。"
-          }
-        }
-      }
-    },
     "Open %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1344,16 +1204,6 @@
         }
       }
     },
-    "Preset Name" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预设名称"
-          }
-        }
-      }
-    },
     "Previous Month" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1410,26 +1260,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重置"
-          }
-        }
-      }
-    },
-    "Reset All Settings" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置所有设置"
-          }
-        }
-      }
-    },
-    "Reset Settings?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置确认"
           }
         }
       }
@@ -1924,16 +1754,6 @@
         }
       }
     },
-    "Timer Presets" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "计时预设"
-          }
-        }
-      }
-    },
     "Timer reset" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1969,7 +1789,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "去开启"
+            "value" : "开启"
           }
         }
       }
@@ -2000,16 +1820,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "简直不可思议！超人般的专注！"
-          }
-        }
-      }
-    },
-    "Version" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "版本"
           }
         }
       }
