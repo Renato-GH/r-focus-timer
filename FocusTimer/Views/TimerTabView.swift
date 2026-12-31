@@ -33,12 +33,13 @@ struct TimerTabView: View {
             let diameter = metrics.diameter
             let layout = metrics.sideBySide
                 ? AnyLayout(HStackLayout(spacing: DesignTokens.Spacing.xxl))
-                : AnyLayout(VStackLayout(spacing: DesignTokens.Spacing.xl))
+                // 三环下方给「已暂停」留的位置也算间距，所以离按钮近一些
+                : AnyLayout(VStackLayout(spacing: face == .ring ? DesignTokens.Spacing.xl : DesignTokens.Spacing.lg))
 
             ScrollView {
                 layout {
                     // 三环的画面四周已有留白
-                    VStack(spacing: face == .ring ? DesignTokens.Spacing.lg : DesignTokens.Spacing.xs) {
+                    VStack(spacing: face == .ring ? DesignTokens.Spacing.lg : 0) {
                         statusLabel
                         switch face {
                         case .ring:

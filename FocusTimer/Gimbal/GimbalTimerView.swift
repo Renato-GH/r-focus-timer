@@ -37,16 +37,15 @@ struct GimbalTimerView: View {
                 .accessibilityHidden(true)
 
             TimelineView(.periodic(from: .now, by: session.isRunning ? Tokens.ringRefreshInterval : Tokens.idleRefreshInterval)) { context in
-                TimerDigits(session: session, date: context.date, fontSize: side * DesignTokens.Gimbal.Display.digitsToSide)
-                    // 标记挂在数字下面的空当里，不占高度，暂停时上下都不挪动
-                    .overlay(alignment: .bottom) {
-                        PausedBadge()
-                            .fixedSize()
-                            .dynamicTypeSize(...DesignTokens.Control.maxDynamicTypeSize)
-                            .opacity(session.isPaused ? 1 : 0)
-                            .alignmentGuide(.bottom) { $0[.top] }
-                    }
-                    .timerAccessibility(session, at: context.date)
+                VStack(spacing: 0) {
+                    TimerDigits(session: session, date: context.date, fontSize: side * DesignTokens.Gimbal.Display.digitsToSide)
+                    // 标记一直占着位置，暂停、继续时上下都不挪动，也不会碰到下面的按钮
+                    PausedBadge()
+                        .fixedSize()
+                        .dynamicTypeSize(...DesignTokens.Control.maxDynamicTypeSize)
+                        .opacity(session.isPaused ? 1 : 0)
+                }
+                .timerAccessibility(session, at: context.date)
             }
         }
         .onAppear {
