@@ -15,7 +15,7 @@ nonisolated final class GimbalMeter: Sendable {
 
     struct Reading: Sendable {
         var seconds = 0.0
-        /// 主线程发起的绘制、真正上屏的帧、间隔超过 1.5 倍目标的次数
+        /// 主线程发起的绘制、真正上屏的帧、间隔超过 1.25 倍目标的次数
         var drawn = 0
         var presented = 0
         var late = 0
@@ -50,7 +50,8 @@ nonisolated final class GimbalMeter: Sendable {
                 // 停过再开始的那次间隔不算掉帧
                 let interval = time - $0.lastPresented
                 if $0.lastPresented > 0, interval < 1 {
-                    if interval > 1.5 / Double(framesPerSecond) { $0.reading.late += 1 }
+                    // 30 fps 在 60 Hz 屏上晚一个刷新周期正好是 1.5 倍，阈值要低于它
+                    if interval > 1.25 / Double(framesPerSecond) { $0.reading.late += 1 }
                     $0.reading.worstInterval = max($0.reading.worstInterval, interval * 1000)
                 }
                 $0.lastPresented = time

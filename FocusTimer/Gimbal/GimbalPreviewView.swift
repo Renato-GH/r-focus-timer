@@ -45,9 +45,10 @@ struct GimbalPreviewView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(appearance == .dark ? Color.black : .white)
         .environment(\.colorScheme, appearance)
+        .onDisappear(perform: allowIdleSleep)
         .task {
             #if os(iOS)
-            // 长时间测量时不能自动锁屏；预览页只在调试时出现，不用恢复
+            // 长时间测量时不能自动锁屏，离开预览页时恢复
             UIApplication.shared.isIdleTimerDisabled = true
             UIDevice.current.isBatteryMonitoringEnabled = true
             #endif
@@ -75,6 +76,12 @@ struct GimbalPreviewView: View {
         "battery=\(Int((UIDevice.current.batteryLevel * 100).rounded())) charging=\(UIDevice.current.batteryState != .unplugged)"
         #else
         ""
+        #endif
+    }
+
+    private func allowIdleSleep() {
+        #if os(iOS)
+        UIApplication.shared.isIdleTimerDisabled = false
         #endif
     }
 
