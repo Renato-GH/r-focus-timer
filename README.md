@@ -11,7 +11,7 @@ R-FocusTimer is a focus timer for iPhone and Mac: 25 minutes of focus, 5 minutes
 **Timer**
 
 - Based on end times, so a session is still recorded if the app was closed or in the background when it finished
-- Five built-in presets (25+5 by default), plus custom presets with second-level precision that you can edit, delete and reorder
+- Five built-in presets (25+5 by default), plus custom presets, down to one second per phase, that you can edit, delete and reorder
 - Two timer faces: a progress ring (default), or a 3D gimbal whose beads and teeth mark the seconds, minutes and daily rounds
 - Optional auto-loop that starts the next phase for you, stopping after 4 rounds without interaction (short rounds keep going until 10 minutes have passed)
 - Ten completion sounds, using the same audio file for notifications and in-app playback
@@ -97,6 +97,9 @@ None. R-FocusTimer does not use any online service.
 - Auto-loop is not available with AlarmKit alarms; you start the next phase from the alarm.
 - With notifications turned off in the app, the Lock Screen card does not move to the next auto-loop phase until you open the app.
 - After an automatic phase change, the Lock Screen sometimes shows the finished card before the new one.
+- Focus phases shorter than one minute are not recorded in the statistics.
+- iPhone alerts are scheduled up to 56 phases ahead. With auto-loop and very short phases they run out if the app stays in the background (4+6 seconds: after about four and a half minutes) and resume when you open it. The Lock Screen card and widgets can't keep up with phases of a few seconds.
+- The 3D gimbal uses 200–300 MB of memory and more power than the ring. The memory is released when the app quits, not when you switch back to the ring.
 
 ## Maintenance
 
