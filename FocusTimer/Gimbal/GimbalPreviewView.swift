@@ -87,10 +87,8 @@ struct GimbalPreviewView: View {
 
     @ViewBuilder private var face: some View {
         if model.source == .ring {
-            GeometryReader { proxy in
-                TimerRingView(diameter: proxy.size.width)
-            }
-            .environment(model.ringStore)
+            TimerRingView()
+                .environment(model.ringStore)
         } else {
             GimbalView(framesPerSecond: model.framesPerSecond, revision: model.revision,
                        onVisibilityChange: { isVisible = $0 }, isMoving: { [model] _ in model.isMoving }) { [model] time in

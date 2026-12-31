@@ -120,23 +120,15 @@ extension DesignTokens {
         /// 显示
         nonisolated enum Display {
             static let framesPerSecond = 30
-            /// 计时页：竖屏时边长占可用宽、高的比例，横屏时占可用高的比例（下方还要放数字）
-            static let portraitWidthFraction: CGFloat = 0.8
-            static let portraitHeightFraction: CGFloat = 0.4
-            /// 竖屏时阶段标签、「已暂停」标记、控制按钮、预设和间距占掉的高度；窗口矮时仪器让位，一屏放得下
-            #if os(iOS)
-            // iPhone 的文字比 Mac 大
-            static let portraitReservedHeight: CGFloat = 364
-            #else
-            static let portraitReservedHeight: CGFloat = 350
-            #endif
-            static let landscapeHeightFraction: CGFloat = 0.52
+            /// 计时页上仪器边长的上下限；中间按窗口剩下的空间放大
             static let minSide: CGFloat = 136
-            static let maxSide: CGFloat = 380
+            static let maxSide: CGFloat = 480
             /// 倒计时数字字号相对仪器边长的比例
             static let digitsToSide: CGFloat = 0.2
             /// 仪器加上数字那一行，总高是边长的多少倍
             static let heightToSide: CGFloat = 1.24
+            /// 斜着看的仪器上沿平均空出边长的这么多，排版时算进页面最上面的留白
+            static let blankAbove: CGFloat = 0.1
             /// 场景加载好后淡入
             static let fadeIn: TimeInterval = 0.3
             /// 调试预览页

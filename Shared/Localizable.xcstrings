@@ -27,6 +27,16 @@
         }
       }
     },
+    "%@ (optional)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（可不填）"
+          }
+        }
+      }
+    },
     "%@ ended" : {
       "localizations" : {
         "zh-Hans" : {
@@ -57,6 +67,16 @@
         }
       }
     },
+    "%@ minutes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@分钟"
+          }
+        }
+      }
+    },
     "%@ paused" : {
       "localizations" : {
         "zh-Hans" : {
@@ -77,12 +97,32 @@
         }
       }
     },
+    "%@ seconds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@秒数"
+          }
+        }
+      }
+    },
     "%@ started" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@开始"
+          }
+        }
+      }
+    },
+    "%@ version %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 版本 %2$@"
           }
         }
       }
@@ -304,12 +344,32 @@
         }
       }
     },
+    "Add" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加"
+          }
+        }
+      }
+    },
     "Add Preset" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加预设"
+          }
+        }
+      }
+    },
+    "Add Preset…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加预设…"
           }
         }
       }
@@ -340,6 +400,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "到点提醒"
+          }
+        }
+      }
+    },
+    "All settings go back to their defaults. This can’t be undone. Timer presets and focus records aren’t affected." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有设置都会恢复成默认值，此操作不可撤销。计时预设和专注记录不受影响。"
           }
         }
       }
@@ -420,6 +490,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "休息"
+          }
+        }
+      }
+    },
+    "Break %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息 %@"
           }
         }
       }
@@ -554,6 +634,16 @@
         }
       }
     },
+    "Clear All Focus Records…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除全部专注记录…"
+          }
+        }
+      }
+    },
     "Completion Sound" : {
       "localizations" : {
         "zh-Hans" : {
@@ -570,6 +660,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "数量"
+          }
+        }
+      }
+    },
+    "Custom %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义 %lld"
           }
         }
       }
@@ -634,6 +734,16 @@
         }
       }
     },
+    "Delete “%@”?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除「%@」？"
+          }
+        }
+      }
+    },
     "Details" : {
       "localizations" : {
         "zh-Hans" : {
@@ -650,6 +760,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "叮咚"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
           }
         }
       }
@@ -730,6 +850,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "专注"
+          }
+        }
+      }
+    },
+    "Focus %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注 %@"
           }
         }
       }
@@ -894,6 +1024,16 @@
         }
       }
     },
+    "Loop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "循环"
+          }
+        }
+      }
+    },
     "Manage Presets" : {
       "localizations" : {
         "zh-Hans" : {
@@ -974,6 +1114,16 @@
         }
       }
     },
+    "Name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称"
+          }
+        }
+      }
+    },
     "New Preset" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1030,6 +1180,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "通知"
+          }
+        }
+      }
+    },
+    "Notifications & Sound" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知和声音"
+          }
+        }
+      }
+    },
+    "Notifications are turned off in system settings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统设置里关闭了通知。"
+          }
+        }
+      }
+    },
+    "Notifications aren’t allowed yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有允许发送通知。"
+          }
+        }
+      }
+    },
+    "Notify When Time’s Up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到点通知"
           }
         }
       }
@@ -1250,6 +1440,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重置计时"
+          }
+        }
+      }
+    },
+    "Restore" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复"
+          }
+        }
+      }
+    },
+    "Restore Default Settings?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认设置？"
+          }
+        }
+      }
+    },
+    "Restore Default Settings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认设置…"
           }
         }
       }
@@ -1644,6 +1864,16 @@
         }
       }
     },
+    "This can’t be undone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此操作不可撤销。"
+          }
+        }
+      }
+    },
     "Time" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1890,6 +2120,43 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "年度总计"
+          }
+        }
+      }
+    },
+    "min" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分"
+          }
+        }
+      }
+    },
+    "preset.minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟"
+          }
+        }
+      }
+    },
+    "sec" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "秒"
           }
         }
       }

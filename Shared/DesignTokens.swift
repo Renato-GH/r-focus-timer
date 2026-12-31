@@ -12,7 +12,7 @@ import SwiftUI
 
 enum DesignTokens {
     /// 间距
-    enum Spacing {
+    nonisolated enum Spacing {
         static let hairline: CGFloat = 2
         static let xxs: CGFloat = 4
         static let xs: CGFloat = 8
@@ -66,21 +66,23 @@ enum DesignTokens {
     }
 
     /// 计时页
-    enum Timer {
+    nonisolated enum Timer {
         static let ringLineWidth: CGFloat = 12
         static let ringMinDiameter: CGFloat = 180
         static let ringMaxDiameter: CGFloat = 380
-        /// 竖屏：圆环直径占可用宽度的比例
-        static let ringPortraitWidthFraction: CGFloat = 0.75
-        /// 竖屏：圆环直径占可用高度的上限（给按钮和预设留位置）
-        static let ringPortraitHeightFraction: CGFloat = 0.45
-        /// 横屏：圆环直径占可用高度的比例
-        static let ringLandscapeHeightFraction: CGFloat = 0.75
-        /// 左右排列时右侧控制列（按钮 + 预设）的最小宽度；圆环先让出宽度，缩到最小仍放不下时改为上下排列
+        /// 上下排列：圆环直径占窗口宽度的上限
+        static let ringWidthFraction: CGFloat = 0.85
+        /// 左右排列：为了让整排预设完整可见，圆环最多缩到能用大小的几成；再窄就让预设左右滑动
+        static let ringYieldFraction: CGFloat = 0.75
+        /// 左右排列时右侧控制列（按钮 + 预设）的最小宽度
         static let sideColumnMinWidth: CGFloat = 320
-        /// 左右排列时保证整排预设完整可见的宽度上限（约 7 个按钮）：整排不超过它时横排不截断，
-        /// 超过时（预设很多）右侧列最多保留这么宽，其余可左右滑动
+        /// 左右排列时圆环最多为整排预设让出的宽度（约 6 个按钮加「循环」），预设更多时左右滑动
         static let sideColumnFullRowLimit: CGFloat = 600
+        /// 左右排列时计时界面不到上下排列的这个比例，就改成上下排列
+        static let sideBySideMinFraction: CGFloat = 0.8
+        /// 计时页最上面和最下面的留白
+        static let pageTop: CGFloat = 8
+        static let pageBottom: CGFloat = 12
         /// 倒计时数字字号相对圆环直径的比例
         static let digitsToDiameter: CGFloat = 0.2
         /// 倒计时数字在圆环内允许的最小缩放
@@ -112,9 +114,17 @@ enum DesignTokens {
     enum Preset {
         static let buttonMinWidth: CGFloat = 72
         static let buttonMinHeight: CGFloat = 56
+        /// 最左边「循环」按钮的宽度
+        static let loopMinWidth: CGFloat = 52
         static let selectedScale: CGFloat = 1.05
         static let shadowRadius: CGFloat = 4
         static let shadowY: CGFloat = 2
+        /// 管理预设时，每行编辑、删除按钮可点的边长
+        static let rowButtonSize: CGFloat = 36
+        /// 编辑预设时，分、秒数字框的宽度
+        static let durationFieldWidth: CGFloat = 48
+        /// 用鼠标点进数字框时，隔多久看一次鼠标松开没有
+        static let mouseUpPoll: Duration = .milliseconds(20)
     }
 
     /// 统计页
@@ -161,6 +171,10 @@ enum DesignTokens {
         /// 设置窗口首次打开的尺寸（之后可拖动调整，系统会记住）
         static let settingsWidth: CGFloat = 520
         static let settingsHeight: CGFloat = 640
+        /// 设置里每行图标占的宽度
+        static let settingsIconWidth: CGFloat = 20
+        /// 添加 / 编辑预设的弹窗
+        static let presetEditorWidth: CGFloat = 420
     }
 }
 
@@ -179,7 +193,7 @@ enum AppFont {
     static let body = make(ios: .body, macSize: MacSize.body)
     /// 设置页等列表的分组标题
     static let sectionHeader = make(ios: .subheadline.weight(.semibold), macSize: MacSize.body, macWeight: .semibold)
-    /// 分区标题（「计时预设」「每日分布」等）
+    /// 分区标题（「每日分布」等）
     static let sectionTitle = make(ios: .headline, macSize: MacSize.sectionTitle, macWeight: .semibold)
     /// 翻页标题、激励语
     static let title = make(ios: .title3, macSize: MacSize.title)

@@ -7,11 +7,8 @@
 
 import SwiftUI
 
-/// 计时器圆环视图
+/// 计时器圆环视图：直径由外面给的尺寸决定，倒计时数字按直径等比缩放
 struct TimerRingView: View {
-    /// 圆环直径（倒计时数字按直径等比缩放）
-    let diameter: CGFloat
-
     @Environment(TimerStore.self) private var store
 
     private typealias Tokens = DesignTokens.Timer
@@ -19,6 +16,12 @@ struct TimerRingView: View {
     private var session: ActiveSession { store.session }
 
     var body: some View {
+        GeometryReader { proxy in
+            ring(diameter: proxy.size.width)
+        }
+    }
+
+    private func ring(diameter: CGFloat) -> some View {
         TimelineView(.periodic(from: .now, by: session.isRunning ? Tokens.ringRefreshInterval : Tokens.idleRefreshInterval)) { context in
             let progress = session.progress(at: context.date)
             ZStack {
@@ -63,7 +66,7 @@ struct TimerRingView: View {
 // MARK: - 预览
 
 #Preview {
-    TimerRingView(diameter: DesignTokens.Timer.ringMaxDiameter)
+    TimerRingView()
         .environment(TimerStore.shared)
         .frame(width: DesignTokens.Timer.ringMaxDiameter, height: DesignTokens.Timer.ringMaxDiameter)
 }
