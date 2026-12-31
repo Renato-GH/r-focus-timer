@@ -86,7 +86,7 @@ struct TimerPageLayout: Layout {
     static func plan(face: TimerFace, viewport: CGSize, parts: Parts) -> Plan {
         let metrics = Metrics(face)
         let margin = DesignTokens.Spacing.md
-        let width = viewport.width - margin * 2
+        let width = max(0, viewport.width - margin * 2)
         func largest(height: CGFloat) -> CGFloat {
             (height - metrics.blockHeight(side: 0, label: parts.labelHeight)) / metrics.heightToSide
         }
@@ -121,7 +121,7 @@ struct TimerPageLayout: Layout {
     // MARK: - Layout
 
     private func measure(_ subviews: Subviews) -> Parts {
-        let row = ProposedViewSize(width: viewport.width - DesignTokens.Spacing.md * 2, height: nil)
+        let row = ProposedViewSize(width: max(0, viewport.width - DesignTokens.Spacing.md * 2), height: nil)
         return Parts(
             labelHeight: subviews[0].sizeThatFits(row).height,
             controls: subviews[2].sizeThatFits(row),

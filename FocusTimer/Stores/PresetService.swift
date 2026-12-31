@@ -10,7 +10,6 @@
 
 import Foundation
 import SwiftData
-import SwiftUI
 
 @MainActor
 struct PresetService {

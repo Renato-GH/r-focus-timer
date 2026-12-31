@@ -73,6 +73,13 @@ struct TimerPageLayoutTests {
         #expect(tiny.height > 320)
     }
 
+    /// 窗口刚建好时可能先给一个零尺寸：不能算出负数
+    @Test(arguments: TimerFace.allCases)
+    func emptyViewportStaysValid(face: TimerFace) {
+        let empty = plan(face, 0, 0)
+        #expect(empty.side > 0 && empty.columnWidth == 0 && empty.height > 0)
+    }
+
     /// 横向窗口：三环优先放大，圆环先让整排预设完整可见，让到四分之三为止
     @Test func ringYieldsToThePresetRow() {
         let wide = plan(.ring, 1000, 560)
