@@ -86,6 +86,9 @@ final class NotificationService: NSObject {
 
     // MARK: - 阶段提醒
 
+    /// 通知里记下刚结束的阶段是否不足 1 分钟，前台展示时用
+    nonisolated private static let shortPhaseKey = "isEndingPhaseShort"
+
     /// 添加提醒链（调用方需先移除旧提醒）
     func add(_ specs: [AlertSpec], sound: UNNotificationSound?) async {
         for spec in specs {
@@ -96,6 +99,7 @@ final class NotificationService: NSObject {
             content.title = Self.title(for: spec)
             content.body = Self.body(for: spec)
             content.sound = sound
+            content.userInfo = [Self.shortPhaseKey: spec.isEndingPhaseShort]
 
             let request = UNNotificationRequest(
                 identifier: spec.identifier,
@@ -182,7 +186,7 @@ extension NotificationService {
 // 用 completionHandler 版本并在调用线程上直接回调：async 版本会在后台线程回调，
 // 系统随后在该线程更新 App 快照，触发 UIKit 主线程断言（真机点通知闪退 / 白屏）。
 extension NotificationService: UNUserNotificationCenterDelegate {
-    /// 前台收到阶段提醒：App 处于 active 时只显示横幅、不出声，由 App 自己播放完成音，只保留一个声音来源。
+    /// 前台收到阶段提醒：App 处于 active 时不出声，由 App 自己播放完成音，只保留一个声音来源。
     ///
     /// 下拉控制中心 / 通知中心时 App 是 inactive，系统仍会走到这里；此时 App 不放完成音
     /// （见 TimerStore 的 systemAlertSounds），必须保留通知声音，否则两边都不响（真机实测）。
@@ -191,10 +195,20 @@ extension NotificationService: UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        // 委托在主线程回调；万一不在主线程，按 active 处理（只显示横幅）
-        let silent = notification.request.identifier.hasPrefix(AlertSpec.identifierPrefix)
-            && (!Thread.isMainThread || MainActor.assumeIsolated { Self.isAppActive })
-        completionHandler(silent ? [.banner, .list] : [.banner, .list, .sound])
+        let request = notification.request
+        // 委托在主线程回调；万一不在主线程，按 active 处理
+        let isActive = !Thread.isMainThread || MainActor.assumeIsolated { Self.isAppActive }
+        completionHandler(Self.presentation(
+            isPhaseAlert: request.identifier.hasPrefix(AlertSpec.identifierPrefix),
+            isShort: request.content.userInfo[Self.shortPhaseKey] as? Bool ?? false,
+            isAppActive: isActive
+        ))
+    }
+
+    /// App 开着时通知怎么显示：处于 active 时阶段提醒只显示横幅；几秒一段的循环会不停地弹，所以不足 1 分钟的连横幅也不显示
+    nonisolated static func presentation(isPhaseAlert: Bool, isShort: Bool, isAppActive: Bool) -> UNNotificationPresentationOptions {
+        guard isPhaseAlert, isAppActive else { return [.banner, .list, .sound] }
+        return isShort ? [] : [.banner, .list]
     }
 
     /// 点击通知：切到计时页；对账由 App 回到前台时的 scenePhase 触发

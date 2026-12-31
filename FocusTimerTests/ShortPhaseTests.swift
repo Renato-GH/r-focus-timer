@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import UserNotifications
 @testable import FocusTimer
 
 struct ShortPhaseTests {
@@ -133,5 +134,25 @@ struct ShortPhaseTests {
         let preset = TimerPreset(name: "呼吸", workSeconds: 4, restSeconds: 90, order: 100)
         #expect(preset.focusDescription.split { !$0.isNumber } == ["4"] && preset.breakDescription.split { !$0.isNumber } == ["1", "30"])
         #expect(preset.displayText == "0:04+1:30")
+    }
+
+    // MARK: - 前台横幅
+
+    @Test func shortPhasesShowNoBannerWhileTheAppIsActive() {
+        func options(short: Bool, active: Bool) -> UNNotificationPresentationOptions {
+            NotificationService.presentation(isPhaseAlert: true, isShort: short, isAppActive: active)
+        }
+        #expect(options(short: true, active: true) == [])
+        // 1 分钟以上照旧；App 不在最前面时都有横幅和声音
+        #expect(options(short: false, active: true) == [.banner, .list])
+        #expect(options(short: true, active: false) == [.banner, .list, .sound])
+        #expect(options(short: false, active: false) == [.banner, .list, .sound])
+        #expect(NotificationService.presentation(isPhaseAlert: false, isShort: true, isAppActive: true) == [.banner, .list, .sound])
+    }
+
+    @Test func alertsKnowWhichPhaseWasShort() throws {
+        let chain = try #require(scheduled(start(config(1500, 30), looping).1))
+        #expect(chain.prefix(4).map(\.isEndingPhaseShort) == [false, true, false, true])
+        #expect(try #require(scheduled(start(config(60, 60), looping).1)).allSatisfy { !$0.isEndingPhaseShort })
     }
 }

@@ -101,6 +101,8 @@ nonisolated struct AlertSpec: Equatable, Sendable {
     var identifier: String
     var fireDate: Date
     var endingPhase: Phase
+    /// 刚结束的阶段不足 1 分钟
+    var isEndingPhaseShort = false
     /// 下一阶段是否会自动开始
     var nextPhaseAutoStarts: Bool
     var nextPhaseSeconds: Int
@@ -268,6 +270,7 @@ nonisolated enum FocusTimerEngine {
                 identifier: "\(AlertSpec.identifierPrefix)\(Int(endDate.timeIntervalSince1970))-\(phase.rawValue)",
                 fireDate: endDate,
                 endingPhase: phase,
+                isEndingPhaseShort: config.isShort(phase),
                 nextPhaseAutoStarts: next.isRunning,
                 nextPhaseSeconds: config.seconds(for: phase.next),
                 presetName: config.presetName
